@@ -1,5 +1,9 @@
 # Hypercare Desk: setup guide
 
+> **Personal setup (one user, free plans):** follow the "Hypercare Desk: launch guide from zero" doc instead of this file.
+> You sign in with a link emailed by Supabase's built-in sender, so you can skip the email service (step 3 below) and
+> the Anthropic key. The rest of this file describes a full team setup with paid plans.
+
 ACED's post-go-live SAP support desk. It runs on three services:
 
 | Service | What it does | Where |
@@ -126,7 +130,7 @@ In Vercel: **Project → Settings → Domains**, add for example `hypercare.aced
 |---|---|
 | "Setup not finished: add your Supabase details to config.js" | Step 2 not done, or placeholder text still in config.js |
 | No email arrives | Step 3 not done (custom SMTP), or check Supabase **Authentication → Logs** |
-| Email has a link, not a code | `{{ .Token }}` missing from the email templates |
+| Email has a link, not a code | Expected on the personal setup (click the link). For codes, add `{{ .Token }}` to the email templates |
 | "...is not set up for Hypercare Desk yet" | That email isn't in `members` (step 4), or it has capital letters |
 | Report says "AI drafting is unavailable (server settings missing)" | Environment variables missing in Vercel; redeploy after adding them |
 | Changes don't appear live | Run the line under "Live updates" in schema.sql again, or check **Database → Publications** in Supabase |

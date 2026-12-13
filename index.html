@@ -177,15 +177,15 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
     <div class="signcard">
       <form id="signin">
         <h2 style="font-size:24px">Sign in to Hypercare Desk</h2>
-        <p class="small mute" style="margin:8px 0 0">Enter your work email. We'll send you a one-time code. No password needed.</p>
-        <label for="s-email">Work email</label><input id="s-email" type="email" required autocomplete="email" placeholder="you@acedconsulting.com">
-        <button type="submit" id="s-send" style="width:100%;margin-top:18px">Send my code</button>
+        <p class="small mute" style="margin:8px 0 0">Enter your email. We'll send you a sign-in link. No password needed.</p>
+        <label for="s-email">Email</label><input id="s-email" type="email" required autocomplete="email" placeholder="you@example.com">
+        <button type="submit" id="s-send" style="width:100%;margin-top:18px">Send my sign-in link</button>
       </form>
       <form id="s-verify" hidden>
         <h2 style="font-size:24px">Check your email</h2>
         <p class="small mute" style="margin:8px 0 0" id="s-sent"></p>
-        <label for="s-code">One-time code</label><input id="s-code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" placeholder="Enter the code">
-        <button type="submit" id="s-check" style="width:100%;margin-top:18px">Sign in</button>
+        <label for="s-code">Got a code instead of a link? Enter it here</label><input id="s-code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" placeholder="Code from the email">
+        <button type="submit" id="s-check" style="width:100%;margin-top:18px">Sign in with code</button>
         <p class="small" style="margin:14px 0 0"><a href="#" id="s-back" style="color:#c25e17;font-weight:700">Use a different email</a></p>
       </form>
       <div id="s-msg" class="notice" hidden></div>
@@ -200,7 +200,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
       <div class="card step"><span class="num">3</span><div class="tile"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div><h3>Report to directors</h3><p class="small mute" style="margin:0">Live dashboard and an AI-drafted update, twice a week.</p></div>
     </div>
   </section>
-  <footer class="foot">ACED Business Solutions Consulting · Internal use only</footer>
+  <footer class="foot">Hypercare Desk · Personal tool</footer>
 </div>
 
 <!-- APP -->
@@ -360,10 +360,10 @@ $('signin').addEventListener('submit',async e=>{
   e.preventDefault();if(!sb)return msg($('s-msg'),'Setup not finished: add your Supabase details to config.js.');
   const email=$('s-email').value.trim().toLowerCase(),btn=$('s-send');
   btn.disabled=true;msg($('s-msg'),'');
-  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
   btn.disabled=false;
   if(error)return msg($('s-msg'),'Could not send the code: '+error.message);
-  pendingEmail=email;$('s-sent').textContent='We sent a code to '+email+'. It expires soon, so use it now.';
+  pendingEmail=email;$('s-sent').textContent='We sent an email to '+email+'. Open it on this device and click the sign-in link. It expires in an hour. Nothing there? Check spam, or wait a few minutes before asking again.';
   $('signin').hidden=true;$('s-verify').hidden=false;$('s-code').value='';$('s-code').focus();
 });
 $('s-verify').addEventListener('submit',async e=>{
@@ -621,6 +621,7 @@ async function signedIn(session){
   if(!chan)chan=sb.channel('hd-live').on('postgres_changes',{event:'*',schema:'public',table:'tickets'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'ticket_notes'},refresh).subscribe();
 }
 route();
+{const p=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));if(p.get('error_description')){msg($('s-msg'),'That sign-in link did not work ('+p.get('error_description').replace(/\+/g,' ')+'). Send a new one and use the latest email.');history.replaceState(null,'',location.pathname)}}
 if(!sb)msg($('s-msg'),'Setup not finished: add your Supabase details to config.js.');
 else sb.auth.onAuthStateChange((ev,session)=>{
   if(session&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN')&&!me)setTimeout(()=>signedIn(session),0);
