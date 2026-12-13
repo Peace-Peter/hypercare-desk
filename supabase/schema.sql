@@ -165,6 +165,16 @@ create policy "Post notes on visible tickets" on public.ticket_notes
               and ticket_id in (select id from public.tickets)
               and author_email = lower(auth.jwt() ->> 'email'));
 
+-- ---------- Table permissions for the app ----------
+-- Works whether or not "Grant API access to new tables automatically" was ticked.
+-- The access rules above still decide which rows each person can see or change.
+grant usage on schema public to anon, authenticated;
+grant select, update on public.firms to authenticated;
+grant select on public.members to authenticated;
+grant select, insert, update on public.tickets to authenticated;
+grant select, insert on public.ticket_notes to authenticated;
+grant execute on function public.my_firm(), public.my_role(), public.my_client() to authenticated;
+
 -- ---------- Live updates ----------
 alter publication supabase_realtime add table public.tickets, public.ticket_notes;
 
