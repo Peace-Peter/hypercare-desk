@@ -158,6 +158,107 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .r3,.r2,.g2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.meta{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:in .2s ease-out}@keyframes in{from{transform:translateX(30px);opacity:0}}}
+/* ENTRY — landing-style sign-in page (SmartList reference, in ACED navy/orange) */
+#entry{--lnavy:#0c1443;--lor:#f3843a;--lmute:#5f6680;--lpeach:#fdeee4;--lcyan:#dcf4f7;--lyel:#fdedc9;--lsoft:#f5f6fa;background:#fff;color:#0c1443;color-scheme:light}
+#entry[hidden]{display:none}
+.lp-w{max-width:1180px;margin:0 auto;padding:0 max(4vw,18px)}
+.lp-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0}
+.lp-nav img{height:38px;width:auto;display:block}
+.lp-nav nav{display:flex;align-items:center;gap:26px;font-size:15px}
+.lp-nav nav a{color:#0c1443;text-decoration:none;font-weight:700}
+.lp-nav nav a:hover{color:#c25e17}
+.lp-pill{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 26px;border-radius:99px;background:#0c1443;color:#fff!important;border:0;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
+.lp-pill.or{background:var(--lor);color:#fff}
+.lp-tag{display:inline-block;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--lor);margin-bottom:18px}
+.lp-tag.n{background:#0c1443}.lp-tag.p{background:#6c63d9}
+.lp-h{font-size:clamp(34px,4.8vw,54px);font-weight:900;letter-spacing:-.02em;line-height:1.08;margin:0}
+.lp-h2{font-size:clamp(28px,3.4vw,40px);font-weight:900;letter-spacing:-.015em;line-height:1.12;margin:0}
+.lp-p{font-size:17px;color:var(--lmute);max-width:30em;margin:18px 0 0}
+.lp-sec{padding:clamp(56px,8vw,110px) 0}
+.lp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.lp-grid.rev{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+/* sign-in pill form */
+.lp-form{margin-top:30px;max-width:470px}
+.lp-field{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #dfe2ee;border-radius:99px;padding:6px;box-shadow:0 14px 34px rgba(12,20,67,.09)}
+.lp-field input{flex:1;border:0;min-height:44px;background:transparent;padding:0 16px;color:#0c1443;outline:none}
+.lp-field:focus-within{border-color:#0c1443}
+.lp-field button{border-radius:99px;min-height:46px;padding:0 22px;background:#0c1443;border:0;white-space:nowrap}
+.lp-form .small{color:var(--lmute)}
+.lp-form .notice{background:#eef0f8;color:#0c1443}
+.lp-form h3{font-size:20px;margin:0 0 6px}
+/* hero art */
+.lp-art{position:relative;height:460px}
+.lp-blob{position:absolute;border-radius:50%}
+.lp-dots{position:absolute;background-image:radial-gradient(currentColor 1.6px,transparent 1.9px);background-size:14px 14px}
+.lp-curve{position:absolute;fill:none;stroke:#0c1443;stroke-width:1.3;opacity:.7}
+.tk{position:absolute;background:#fff;border-radius:14px;box-shadow:0 18px 44px rgba(12,20,67,.12);padding:14px 16px 14px 20px;font-size:12px;color:var(--lmute);overflow:hidden}
+.tk::before{content:"";position:absolute;left:8px;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--c,#6c63d9)}
+.tk b{display:block;color:#0c1443;font-size:14px;margin-bottom:2px}
+.tk .st{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+.tk .ln{display:flex;align-items:center;gap:8px;margin-top:9px;color:#0c1443;font-size:13px}
+.tk .ck{width:14px;height:14px;border-radius:50%;border:2px solid var(--c);flex:none}
+.tk .ck.on{background:var(--c)}
+.tk .bars{display:flex;align-items:end;gap:5px;height:54px;margin-top:10px;padding:8px;background:var(--lsoft);border-radius:8px}
+.tk .bars i{flex:1;border-radius:3px 3px 0 0;background:var(--c);opacity:.85}
+.tk .ft{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px}
+.tk .mt{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#0c1443}
+.tk .mt::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--c)}
+/* lanes panel */
+.lp-phone{position:relative;background:#e9ecf8;border-radius:34px;padding:22px 20px 28px;max-width:360px;margin-inline:auto 0}
+.lp-days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
+.lp-days span{background:#fff;border-radius:12px;padding:8px 0;text-align:center;font-size:12px;color:var(--lmute)}
+.lp-days b{display:block;font-size:16px;color:#0c1443}
+.lp-days span.on{background:#0c1443;color:#d7dbef}.lp-days span.on b{color:#fff}
+.lane{position:relative;background:#fff;border-radius:14px;padding:14px 16px 14px 24px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 16px rgba(12,20,67,.06)}
+.lane::before{content:"";position:absolute;left:12px;top:14px;bottom:14px;width:4px;border-radius:3px;background:var(--c)}
+.lane b{display:block;font-size:15px}.lane small{color:var(--lmute)}
+.lane svg{width:22px;height:22px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lane.hl{margin-right:-70px;box-shadow:0 20px 44px rgba(12,20,67,.14)}
+.lp-fly{position:absolute;right:-44px;top:-42px;width:64px;height:64px;border-radius:18px;background:var(--lor);display:grid;place-items:center;box-shadow:0 18px 30px rgba(243,132,58,.4);transform:rotate(-10deg)}
+.lp-fly svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* board */
+.lp-board{position:relative;background:var(--lpeach);border-radius:24px;padding:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lp-board .tk{position:relative;box-shadow:0 8px 20px rgba(12,20,67,.07)}
+.lp-env{position:absolute;left:-40px;bottom:-44px;z-index:2;width:120px;height:100px}
+.lp-logos{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:28px;align-items:center;margin-top:clamp(48px,7vw,84px)}
+.lp-logos h3{font-size:19px;font-weight:900;line-height:1.3}
+.lp-logos .row{display:flex;flex-wrap:wrap;gap:16px 34px;align-items:center;justify-content:flex-start;color:#8a90a8}
+.lp-logos .row span{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.lp-logos svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* tilted cards */
+.lp-tilt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:center;padding:20px 0}
+.tc{border-radius:16px;padding:24px;box-shadow:0 16px 36px rgba(12,20,67,.08);color:#0c1443}
+.tc:nth-child(1){background:var(--lyel);transform:rotate(-2.5deg)}
+.tc:nth-child(2){background:var(--lcyan);transform:rotate(3deg) translateY(-18px)}
+.tc:nth-child(3){background:var(--lpeach);transform:rotate(-4deg) translateY(10px)}
+.tc .n{font-size:13px;font-weight:900;letter-spacing:.12em;color:#c25e17}
+.tc h3{font-size:19px;margin:12px 0 8px}
+.tc p{font-size:15px;margin:0;color:#3d4466;line-height:1.6}
+.tc .who{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:13px;font-weight:700}
+.tc .who i{width:34px;height:34px;border-radius:50%;background:#0c1443;display:grid;place-items:center}
+.tc .who svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* dark cta + footer */
+.lp-dark{position:relative;overflow:hidden;background:#0c1443;color:#fff;padding:clamp(64px,9vw,110px) 0 46px}
+.lp-dark .shp{position:absolute;background:#141e5a;pointer-events:none}
+.lp-dark .lp-w{position:relative}
+.lp-cta{text-align:center}
+.lp-cta p{color:#c9cde4;margin:14px 0 30px}
+.lp-foot{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,.5fr));gap:30px;margin-top:clamp(60px,8vw,100px);padding-top:34px;border-top:1px solid rgba(255,255,255,.12);font-size:14px}
+.lp-foot .bd{display:inline-block;background:#fff;border-radius:12px;padding:8px 14px}
+.lp-foot .bd img{height:34px;display:block}
+.lp-foot h4{margin:0 0 12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.lp-foot ul{list-style:none;margin:0;padding:0;color:#c9cde4;line-height:2}
+.lp-foot p{color:#c9cde4}
+/* motion */
+@media(prefers-reduced-motion:no-preference){
+.lp-float{animation:lpf 6s ease-in-out infinite}.lp-float.d2{animation-delay:-2s}.lp-float.d3{animation-delay:-4s}
+@keyframes lpf{50%{translate:0 -10px}}
+.rv{opacity:0;translate:0 26px;transition:opacity .7s ease,translate .7s ease}.rv.in{opacity:1;translate:0 0}}
+@media(max-width:900px){.lp-grid,.lp-grid.rev{grid-template-columns:minmax(0,1fr)}.lp-nav nav a:not(.lp-pill){display:none}
+.lp-art{height:380px}.lp-phone{margin:0 auto}.lane.hl{margin-right:0}.lp-fly{right:-6px;top:-44px;width:54px;height:54px}
+.lp-board{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-logos{grid-template-columns:minmax(0,1fr)}.lp-logos .row{justify-content:flex-start}
+.lp-tilt{grid-template-columns:minmax(0,1fr);gap:28px}.tc:nth-child(n){transform:none}.lp-foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lp-foot>div:first-child{grid-column:1/-1}}
+@media(max-width:560px){.lp-field{flex-direction:column;align-items:stretch;border-radius:20px}.lp-field button{width:100%}.lp-art .hide-s{display:none}.lp-art{height:330px}.lp-board{grid-template-columns:minmax(0,1fr)}.lp-env{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -165,42 +266,115 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 
 <!-- ENTRY -->
 <div id="entry">
-  <header class="etop"><a href="#"><img src="logo.png" alt="ACED Business Solutions Consulting"></a><span class="small" style="color:#5f6680">Hypercare Desk</span></header>
-  <section class="night"><div class="hero">
+  <div class="lp-w"><header class="lp-nav">
+    <a href="#"><img src="logo.png" alt="ACED Business Solutions Consulting"></a>
+    <nav><a href="#lp-lanes">Modules</a><a href="#lp-how">How it works</a><a href="#lp-top" class="lp-pill" data-signin>Sign in</a></nav>
+  </header></div>
+
+  <section class="lp-w" id="lp-top" style="padding-block:clamp(28px,5vw,64px) clamp(40px,6vw,80px)"><div class="lp-grid">
     <div>
-      <div class="badge"><img src="logo.png" alt="ACED Business Solutions Consulting"></div>
-      <p class="eyebrow">Post-go-live support</p>
-      <h1>Hypercare <span class="or">Desk</span></h1>
-      <p class="lede">Every ticket, every SLA, every module, in one place. Built for ACED consultants, directors and client key users.</p>
-      <div class="modstrip" id="e-mods"></div>
+      <span class="lp-tag">Post-go-live support</span>
+      <h1 class="lp-h">Every SAP ticket, in one calm place</h1>
+      <p class="lp-p">Hypercare Desk keeps support requests for every client and module in view, from the first email to close-out.</p>
+      <div class="lp-form">
+        <form id="signin">
+          <label for="s-email" class="small" style="margin:0 0 8px;font-weight:700;color:#0c1443">Sign in with your email</label>
+          <div class="lp-field"><input id="s-email" type="email" required autocomplete="email" placeholder="you@example.com"><button type="submit" id="s-send">Send sign-in link</button></div>
+          <p class="small" style="margin:10px 0 0 18px">We email you a link. No password needed.</p>
+        </form>
+        <form id="s-verify" hidden>
+          <h3>Check your email</h3>
+          <p class="small" style="margin:0 0 14px" id="s-sent"></p>
+          <label for="s-code" class="small" style="margin:0 0 8px;font-weight:700;color:#0c1443">Got a code instead of a link?</label>
+          <div class="lp-field"><input id="s-code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" placeholder="Code from the email"><button type="submit" id="s-check">Sign in</button></div>
+          <p class="small" style="margin:12px 0 0 18px"><a href="#" id="s-back" style="color:#c25e17;font-weight:700">Use a different email</a></p>
+        </form>
+        <div id="s-msg" class="notice" hidden></div>
+      </div>
     </div>
-    <div class="signcard">
-      <form id="signin">
-        <h2 style="font-size:24px">Sign in to Hypercare Desk</h2>
-        <p class="small mute" style="margin:8px 0 0">Enter your email. We'll send you a sign-in link. No password needed.</p>
-        <label for="s-email">Email</label><input id="s-email" type="email" required autocomplete="email" placeholder="you@example.com">
-        <button type="submit" id="s-send" style="width:100%;margin-top:18px">Send my sign-in link</button>
-      </form>
-      <form id="s-verify" hidden>
-        <h2 style="font-size:24px">Check your email</h2>
-        <p class="small mute" style="margin:8px 0 0" id="s-sent"></p>
-        <label for="s-code">Got a code instead of a link? Enter it here</label><input id="s-code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" placeholder="Code from the email">
-        <button type="submit" id="s-check" style="width:100%;margin-top:18px">Sign in with code</button>
-        <p class="small" style="margin:14px 0 0"><a href="#" id="s-back" style="color:#c25e17;font-weight:700">Use a different email</a></p>
-      </form>
-      <div id="s-msg" class="notice" hidden></div>
+    <div class="lp-art" aria-hidden="true">
+      <div class="lp-blob" style="width:300px;height:300px;left:12%;top:40px;background:var(--lcyan)"></div>
+      <div style="position:absolute;right:0;top:0;width:46%;height:210px;border-radius:20px;background:var(--lpeach)"></div>
+      <div class="lp-dots" style="left:8%;top:6px;width:120px;height:44px;color:#f3843a"></div>
+      <div class="lp-dots hide-s" style="right:6%;bottom:18px;width:110px;height:70px;color:#45c6d3"></div>
+      <svg class="lp-curve" viewBox="0 0 200 160" style="left:-20px;bottom:30px;width:200px;height:160px"><path d="M2 150C40 60 120 160 150 70S190 10 198 4"/></svg>
+      <div class="tk lp-float" style="--c:#7c3aed;left:6%;top:92px;width:330px">
+        <b>FI-0233 · Payment run exception</b><span class="st">In progress</span>
+        <div class="ln"><span class="ck on"></span>Check house bank set-up<span class="ck" style="margin-left:auto"></span>Re-run proposal</div>
+        <div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:52%"></i><i style="height:88%"></i><i style="height:60%"></i><i style="height:34%"></i><i style="height:76%"></i></div>
+        <div class="ft"><span class="mt">FINANCE</span><span>Due in 3h</span></div>
+      </div>
+      <div class="tk lp-float d2 hide-s" style="--c:#ea580c;right:-4px;top:26px;width:210px">
+        <b>MM-0119 · PR approval routing</b><span class="st">Awaiting client</span>
+        <div class="ft"><span class="mt">MM</span><span>High</span></div>
+      </div>
+      <div class="tk lp-float d3 hide-s" style="--c:#0f766e;right:4%;bottom:34px;width:230px">
+        <b>BASIS-0082 · New user roles</b><span class="st">New</span>
+        <div class="ft"><span class="mt">BASIS</span><span>Today</span></div>
+      </div>
     </div>
   </div></section>
-  <section class="sec">
-    <p class="eyebrow">How it works</p>
-    <h2>Three quick steps</h2>
-    <div class="steps">
-      <div class="card step"><span class="num">1</span><div class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h3>Sign in with your email</h3><p class="small mute" style="margin:0">We email you a sign-in link. No password needed.</p></div>
-      <div class="card step"><span class="num">2</span><div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg></div><h3>Log and work tickets by module</h3><p class="small mute" style="margin:0">SLA timers flag what is due soon and what has breached.</p></div>
-      <div class="card step"><span class="num">3</span><div class="tile"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div><h3>Report to directors</h3><p class="small mute" style="margin:0">Live dashboard and an AI-drafted update, twice a week.</p></div>
+
+  <section class="lp-sec" id="lp-lanes" style="background:#f8f9fd"><div class="lp-w lp-grid rev">
+    <div class="rv" aria-hidden="true"><div class="lp-phone">
+      <div class="lp-days" id="lp-days"></div>
+      <div class="lane hl" style="--c:#7c3aed"><div><b>Finance</b><small>Open tickets</small></div><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg><span class="lp-fly"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></span></div>
+      <div class="lane" style="--c:#ea580c"><div><b>Materials Management</b><small>Awaiting client</small></div><svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5-9 4.5zM3 7.5v9L12 21l9-4.5v-9M12 12v9"/></svg></div>
+      <div class="lane" style="--c:#0f766e"><div><b>Basis</b><small>Due soon</small></div><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/></svg></div>
+    </div></div>
+    <div class="rv">
+      <span class="lp-tag n">By module</span>
+      <h2 class="lp-h2">Each module gets its own lane, with its own ticket numbers</h2>
+      <p class="lp-p">FI-0001 for Finance, MM-0001 for Materials Management. Filter by client, status or module and see what's late before anyone asks.</p>
+      <a href="#lp-top" class="lp-pill" data-signin style="margin-top:30px">Sign in</a>
+    </div>
+  </div></section>
+
+  <section class="lp-sec"><div class="lp-w">
+    <div class="lp-grid">
+      <div class="rv">
+        <span class="lp-tag p">Tickets</span>
+        <h2 class="lp-h2">Log it once, follow it to close</h2>
+        <p class="lp-p">Requests arrive by email, calls and meetings. Log each one with its client, module and priority, then update the status from the table as work moves on.</p>
+      </div>
+      <div class="rv" aria-hidden="true" style="position:relative">
+        <div class="lp-dots" style="right:30px;top:-26px;width:120px;height:30px;color:#45c6d3"></div>
+        <div class="lp-board">
+          <div class="tk" style="--c:#ea580c"><b>Send PO output</b><span class="st">MM · New</span><div class="ft"><span>Gmail</span><span>Today</span></div></div>
+          <div class="tk" style="--c:#7c3aed"><b>Bank reconciliation</b><span class="st">FI · In progress</span><div class="ft"><span>Call</span><span>Tue</span></div></div>
+          <div class="tk" style="--c:#16a34a"><b>Equipment upload</b><span class="st">EAM · Awaiting client</span><div class="ft"><span>Meeting</span><span>Wed</span></div></div>
+          <div class="tk" style="--c:#0284c7"><b>Billing form VAT</b><span class="st">SD · Resolved</span><div class="ft"><span>Gmail</span><span>Mon</span></div></div>
+          <div class="tk" style="--c:#2563eb"><b>Payment advice badi</b><span class="st">DEV · In progress</span><div class="ft"><span>Call</span><span>Thu</span></div></div>
+          <div class="tk" style="--c:#db2777"><b>Leave workflow</b><span class="st">SFC · Closed</span><div class="ft"><span>Gmail</span><span>Fri</span></div></div>
+          <svg class="lp-env" viewBox="0 0 120 100"><rect x="26" y="8" width="66" height="50" rx="4" fill="#fff" stroke="#e4e6ef"/><path d="M10 40h100v52a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="#0c1443"/><path d="M10 40l50 34 50-34" fill="#1d2a78"/><path d="M10 92l40-28M110 92 70 64" stroke="#f3843a" stroke-width="3"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="lp-logos rv"><h3>Covers every SAP module you support</h3><div class="row" id="e-mods"></div></div>
+  </div></section>
+
+  <section class="lp-sec" id="lp-how" style="background:#f8f9fd"><div class="lp-w lp-grid" style="grid-template-columns:minmax(0,.7fr) minmax(0,2fr)">
+    <div class="rv"><span class="lp-tag">How it works</span><h2 class="lp-h2">Three steps, ready for every review</h2></div>
+    <div class="lp-tilt rv">
+      <div class="tc"><span class="n">01</span><h3>Sign in with your email</h3><p>Enter your email and click the link we send. No password to remember.</p><div class="who"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Email link</div></div>
+      <div class="tc"><span class="n">02</span><h3>Work tickets by module</h3><p>Log requests, change status in one click and add notes as the fix moves along.</p><div class="who"><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg></i>Tickets</div></div>
+      <div class="tc"><span class="n">03</span><h3>Report to directors</h3><p>The dashboard and report page give you the numbers for your twice-weekly update.</p><div class="who"><i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>Report</div></div>
+    </div>
+  </div></section>
+
+  <section class="lp-dark">
+    <div class="shp" style="width:420px;height:420px;border-radius:0 0 0 420px;right:-60px;top:-80px"></div>
+    <div class="shp" style="width:300px;height:300px;border-radius:300px 0 0 0;left:14%;top:40px;opacity:.7"></div>
+    <div class="shp" style="width:0;height:0;background:none;border-left:140px solid transparent;border-top:140px solid #141e5a;right:16%;top:180px"></div>
+    <div class="lp-w">
+      <div class="lp-cta"><h2 class="lp-h2" style="color:#fff">Walk into every support review<br>with the numbers ready</h2><p>Open tickets, ageing, SLA and client view, always up to date.</p><a href="#lp-top" class="lp-pill or" data-signin>Sign in to Hypercare Desk</a></div>
+      <div class="lp-foot">
+        <div><span class="bd"><img src="logo.png" alt="ACED Business Solutions Consulting"></span><p>Hypercare Desk · Personal tool</p></div>
+        <div><h4>Inside</h4><ul><li>Dashboard</li><li>Tickets</li><li>Report</li></ul></div>
+        <div><h4>Built for</h4><ul><li>Consultants</li><li>Directors</li><li>Key users</li></ul></div>
+      </div>
     </div>
   </section>
-  <footer class="foot">Hypercare Desk · Personal tool</footer>
 </div>
 
 <!-- APP -->
@@ -351,7 +525,10 @@ const fmt=ms=>new Date(ms).toLocaleString(undefined,{day:'numeric',month:'short'
 const mtag=m=>`<span class="mtag" style="--dot:${mcol(m)}">${esc(m)}</span>`;
 function opts(el,list,all){const v=el.value;el.innerHTML=(all?`<option value="">${esc(all)}</option>`:'')+list.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if([...el.options].some(o=>o.value===v))el.value=v}
 function msg(el,t){el.textContent=t;el.hidden=!t}
-$('e-mods').innerHTML=MODS.map(([m,c])=>`<span><i style="background:${c}"></i>${m}</span>`).join('');
+$('e-mods').innerHTML=MODS.map(([m])=>`<span><svg viewBox="0 0 24 24">${MICO[m]}</svg>${m}</span>`).join('');
+{const d=new Date(),w=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];$('lp-days').innerHTML=[-2,-1,0,1,2].map(k=>{const x=new Date(d);x.setDate(d.getDate()+k);return`<span${k?'':' class="on"'}><b>${x.getDate()}</b>${w[x.getDay()]}</span>`}).join('')}
+document.querySelectorAll('[data-signin]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();scrollTo({top:0,behavior:'smooth'});const f=$('signin').hidden?$('s-code'):$('s-email');setTimeout(()=>f.focus({preventScroll:true}),400)}));
+if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.rv').forEach(el=>io.observe(el))}else document.querySelectorAll('.rv').forEach(el=>el.classList.add('in'));
 
 /* sign in */
 function renderEntry(){}
