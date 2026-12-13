@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hypercare Desk</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ACED's own internal-tool voice: confident, warm, corporate; same family as the EOY Awards site.
+   IDEA: an ACED staff tool: deep navy night-sky hero, orange accent, white rounded cards with navy icon tiles.
+   PICTURE: the summary board under a navy starfield banner, module dots and traffic-light status boxes.
+   COLOUR and TYPE: navy #0c1443 dominant, orange #f3843a accent, white cards on cool white; Lato like the ACED site.
+   LAYOUT: white sidebar with the ACED logo, banner + cards on the right; sign-in page mirrors the awards page. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0e22);--panel:light-dark(#ffffff,#131938);--ink:light-dark(#0c1443,#eef0fa);
+--mute:light-dark(#5f6680,#a2a8c3);--rule:light-dark(#e4e6ef,#262d52);--navy:#0c1443;--btn:light-dark(#0c1443,#3446a8);
+--or:#f3843a;--or-ink:light-dark(#c25e17,#ffa868);--tint:light-dark(#eef0f8,#1c2347);
+--red:light-dark(#d92020,#ff6b6b);--amber:light-dark(#b8650a,#f2a64a);--blue:light-dark(#2f6fd6,#7aa8ff);--green:light-dark(#2e9e4f,#6fd08e);
+--soft:light-dark(#f5f6fa,#10152e);--sky:radial-gradient(ellipse at 15% 0%,#2a3a86 0%,transparent 55%),radial-gradient(ellipse at 85% 10%,rgba(243,132,58,.18) 0%,transparent 45%),linear-gradient(180deg,#141d5c 0%,#050a2e 70%,#03051f 100%)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px);font-weight:700}
+h2{font-size:clamp(22px,2.6vw,28px);font-weight:700}
+h3{font-size:16px;font-weight:700}
+.mute{color:var(--mute)}.small{font-size:13px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--or);margin:0 0 10px}
+.night{background:var(--sky);color:#fff;position:relative;overflow:hidden}
+.night::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.2px);background-size:140px 120px;background-position:20px 30px;opacity:.5;pointer-events:none}
+.night>*{position:relative}
+.or{color:var(--or)}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--btn);background:var(--btn);color:#fff;font-weight:700}
+button.ghost{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--rule)!important}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+select,input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(12,20,67,.05)}
+.notice{padding:12px 14px;border-radius:10px;background:var(--tint);font-size:14px;margin:12px 0}
+.empty{padding:36px 8px;text-align:center;color:var(--mute)}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+.tile{width:44px;height:44px;border-radius:10px;background:var(--navy);color:#fff;display:grid;place-items:center;flex:none}
+.tile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile.o{background:var(--or)}
+/* entry */
+.etop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(3vw,16px);background:#fff;color:#0c1443}
+.etop img{height:40px;width:auto;display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;max-width:1240px;margin:0 auto;padding:clamp(32px,5vw,64px) max(3vw,16px)}
+.badge{display:inline-block;background:#fff;border-radius:14px;padding:12px 18px;margin-bottom:28px}
+.badge img{height:52px;width:auto;display:block}
+.lede{font-size:18px;max-width:32em;color:#d7dbef;margin:16px 0 0}
+.modstrip{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.modstrip span{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:13px;font-weight:700}
+.modstrip i{width:9px;height:9px;border-radius:3px}
+.signcard{background:#fff;color:#0c1443;border-radius:16px;padding:clamp(20px,2.6vw,30px);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.signcard input,.signcard select{background:#fff;color:#0c1443;border-color:#d9dcea}
+.signcard .mute{color:#5f6680}
+.signcard button{background:#0c1443;border-color:#0c1443}
+.sec{max-width:1240px;margin:0 auto;padding:clamp(36px,5vw,64px) max(3vw,16px) 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.step{position:relative;padding:24px}
+.step .num{position:absolute;top:14px;right:20px;font-size:40px;font-weight:700;color:var(--rule);line-height:1}
+.step h3{margin:22px 0 6px}
+.foot{margin-top:56px;padding:22px;border-top:1px solid var(--rule);font-size:13px;color:var(--mute);text-align:center}
+/* app */
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--rule);padding:18px 14px;display:flex;flex-direction:column;gap:6px}
+.brand{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--rule);text-align:center}
+.brand img{width:100%;max-width:150px;height:auto;display:block;margin:0 auto}
+.brand span{display:block;font-size:12px;color:#5f6680;margin-top:6px;font-weight:700}
+.side .lbl{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--or);margin:14px 4px 4px}
+button.nav{background:transparent;border:1px solid transparent;color:var(--ink);text-align:left;font-weight:700;min-height:42px;padding:0 12px;border-radius:10px}
+button.nav:hover,button.mod:hover{background:var(--soft)}
+button.nav.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.mod{background:transparent;color:var(--ink);border:1px solid transparent;font-size:14px;font-weight:400;min-height:38px;border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 12px;text-align:left}
+button.nav{display:flex;align-items:center;gap:10px}
+.side svg.mi{width:19px;height:19px;flex:none;fill:none;stroke:var(--dot,currentColor);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.mod.on{background:var(--tint);font-weight:700;box-shadow:inset 3px 0 0 var(--or)}
+.side .who{margin-top:auto;padding-top:14px;border-top:1px solid var(--rule);font-size:13px;color:var(--mute)}
+.side .who b{color:var(--ink)}
+.side .who button{margin-top:8px;width:100%;min-height:38px}
+.main{padding:22px clamp(14px,2.4vw,30px) 40px}
+.banner{border-radius:18px;padding:22px clamp(18px,2.4vw,28px);margin-bottom:16px;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.banner h2{color:#fff;font-size:clamp(24px,3vw,32px)}
+.banner p.sub{margin:6px 0 0;color:#c9cee6;font-size:14px}
+.banner select{width:auto;min-width:170px;background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
+.banner select option{color:#0c1443}
+.mhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:16px}
+.mhead h2{font-size:24px}
+.r3{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr);gap:14px}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:8px}
+.big{font-size:clamp(34px,4.4vw,46px);font-weight:700;line-height:1.05}
+.cap{font-size:13px;color:var(--mute);line-height:1.25;margin-top:4px}
+.ico{width:30px;height:30px;margin:8px auto 0;display:block}
+.stat{display:grid;grid-template-columns:auto auto;gap:18px;align-items:center;justify-content:center}
+.srow{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}
+.sbox{min-width:38px;height:24px;border-radius:5px;display:grid;place-items:center;font-weight:700;border:1px solid rgba(0,0,0,.15)}
+.prio{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.prio div+div{border-left:1px solid var(--rule)}
+.prio b{display:block;font-size:clamp(32px,4vw,42px);font-weight:700;line-height:1.1}
+.prio span{color:var(--mute);font-size:14px}
+.klab{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--or)}
+.kp{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}
+.kp h3{font-size:18px;margin-top:10px}
+.kp .big,.kp .cap{text-align:center}
+.fig{position:relative;height:300px;margin-top:6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;justify-content:center;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.hrow{display:grid;grid-template-columns:8em minmax(0,1fr) 2.4em;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.track{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel)}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;padding:10px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:11px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--soft)}
+td.num,th.num{text-align:right;white-space:nowrap}
+.code{font-weight:700;white-space:nowrap}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid currentColor}
+.c-breach{color:var(--red)}.c-soon{color:var(--amber)}.c-ok{color:var(--green)}.c-met{color:var(--mute)}
+.mtag{display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--soft);border:1px solid var(--rule)}
+.mtag::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--dot)}
+.p-High{color:var(--red);font-weight:700}.p-Medium{color:var(--amber);font-weight:700}.p-Low{color:var(--blue);font-weight:700}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:0 0 16px}
+.bar>*{flex:1 1 160px}.bar>button{flex:0 0 auto}
+.msel{position:relative}
+.msel summary{list-style:none;min-height:44px;padding:9px 34px 9px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.msel summary::-webkit-details-marker{display:none}
+.msel summary::after{content:"";position:absolute;right:14px;top:17px;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg)}
+.msel[open] summary{border-color:var(--ink)}
+.msel-list{position:absolute;z-index:6;top:50px;left:0;min-width:230px;background:var(--panel);border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 30px rgba(12,20,67,.14);padding:8px}
+.msel-list label{display:flex;align-items:center;gap:10px;margin:0;padding:8px 10px;border-radius:8px;font-weight:400;cursor:pointer;min-height:40px}
+.msel-list label:hover{background:var(--soft)}
+.msel-list input{width:18px;height:18px;min-height:0;accent-color:var(--navy)}
+.msel-list .acts{display:flex;justify-content:space-between;border-top:1px solid var(--rule);margin-top:6px;padding-top:6px}
+.msel-list .acts button{min-height:36px;padding:0 10px;background:transparent!important;color:var(--or-ink)!important;border:0!important}
+select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+.drawer{position:fixed;inset:0;background:rgba(5,10,46,.45);display:none;justify-content:flex-end;z-index:10}
+.drawer.open{display:flex}
+.sheet{width:min(560px,100%);height:100%;overflow:auto;background:var(--panel);padding:24px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-size:14px;margin:14px 0}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.note{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:10px 0;font-size:15px}
+.out{white-space:pre-wrap;background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:16px;font-size:15px}
+@media(max-width:1000px){.r3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.r3>.card:first-child{grid-column:1/-1}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}
+.side{flex-direction:row;overflow-x:auto;align-items:center;padding:10px 12px;border-right:0;border-bottom:1px solid var(--rule)}.side>*,.side button{flex:none;white-space:nowrap}
+.brand{margin:0;padding:4px 8px}.brand img{width:70px}.brand span,.side .lbl{display:none}
+.side .who{margin:0;padding:0 0 0 8px;border:0;display:flex;gap:8px;align-items:center}.side .who button{margin:0;width:auto}
+.r3,.r2,.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.meta{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:in .2s ease-out}@keyframes in{from{transform:translateX(30px);opacity:0}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<!-- ENTRY -->
+<div id="entry">
+  <header class="etop"><a href="#"><img src="logo.png" alt="ACED Business Solutions Consulting"></a><span class="small" style="color:#5f6680">Hypercare Desk</span></header>
+  <section class="night"><div class="hero">
+    <div>
+      <div class="badge"><img src="logo.png" alt="ACED Business Solutions Consulting"></div>
+      <p class="eyebrow">Post-go-live support</p>
+      <h1>Hypercare <span class="or">Desk</span></h1>
+      <p class="lede">Every ticket, every SLA, every module, in one place. Built for ACED consultants, directors and client key users.</p>
+      <div class="modstrip" id="e-mods"></div>
+    </div>
+    <div class="signcard">
+      <form id="signin">
+        <h2 style="font-size:24px">Sign in to Hypercare Desk</h2>
+        <p class="small mute" style="margin:8px 0 0">Enter your work email. We'll send you a one-time code. No password needed.</p>
+        <label for="s-email">Work email</label><input id="s-email" type="email" required autocomplete="email" placeholder="you@acedconsulting.com">
+        <button type="submit" id="s-send" style="width:100%;margin-top:18px">Send my code</button>
+      </form>
+      <form id="s-verify" hidden>
+        <h2 style="font-size:24px">Check your email</h2>
+        <p class="small mute" style="margin:8px 0 0" id="s-sent"></p>
+        <label for="s-code">One-time code</label><input id="s-code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" placeholder="Enter the code">
+        <button type="submit" id="s-check" style="width:100%;margin-top:18px">Sign in</button>
+        <p class="small" style="margin:14px 0 0"><a href="#" id="s-back" style="color:#c25e17;font-weight:700">Use a different email</a></p>
+      </form>
+      <div id="s-msg" class="notice" hidden></div>
+    </div>
+  </div></section>
+  <section class="sec">
+    <p class="eyebrow">How it works</p>
+    <h2>Three quick steps</h2>
+    <div class="steps">
+      <div class="card step"><span class="num">1</span><div class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h3>Sign in with your work email</h3><p class="small mute" style="margin:0">We email you a one-time code. Consultants, directors and client key users each get their own view.</p></div>
+      <div class="card step"><span class="num">2</span><div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg></div><h3>Log and work tickets by module</h3><p class="small mute" style="margin:0">SLA timers flag what is due soon and what has breached.</p></div>
+      <div class="card step"><span class="num">3</span><div class="tile"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div><h3>Report to directors</h3><p class="small mute" style="margin:0">Live dashboard and an AI-drafted update, twice a week.</p></div>
+    </div>
+  </section>
+  <footer class="foot">ACED Business Solutions Consulting · Internal use only</footer>
+</div>
+
+<!-- APP -->
+<div id="app" class="app" hidden>
+  <aside class="side" aria-label="Navigation">
+    <div class="brand"><img src="logo.png" alt="ACED Business Solutions Consulting"><span id="a-firm"></span></div>
+    <div id="navs" style="display:contents"></div>
+    <div class="lbl" id="modlbl">Modules</div>
+    <div id="mods" style="display:contents"></div>
+    <div class="who"><div><b id="a-name"></b><div id="a-role"></div></div><button id="signout">Sign out</button></div>
+  </aside>
+  <main class="main">
+    <div id="dbnote" class="notice" hidden></div>
+
+    <!-- dashboard -->
+    <section id="v-dash" hidden>
+      <div class="banner night"><div><p class="eyebrow">Post-go-live support</p><h2 id="d-head">Summary stats</h2><p class="sub" id="d-sub"></p></div>
+        <select id="d-period" aria-label="Reporting period"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option></select></div>
+      <div class="r3">
+        <div class="card pair">
+          <div><div class="big" id="k-new">0</div><div class="cap">New tickets received</div>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2.5" width="6" height="3" rx="1"/><path d="M8 10h1M11 10h5M8 14h1M11 14h5M8 18h1M11 18h5"/></svg></div>
+          <div><div class="big" id="k-closed">0</div><div class="cap">Tickets closed</div>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="3" stroke-linecap="round"><path d="M4 13l5 5L20 6"/></svg></div>
+        </div>
+        <div class="card stat">
+          <div style="text-align:center"><div class="big" id="k-total">0</div><div class="cap">Total tickets</div></div>
+          <div id="k-status"></div>
+        </div>
+        <div class="card"><div class="klab">Priority breakdown · open</div>
+          <div class="prio" style="margin-top:8px" id="k-prio"></div></div>
+      </div>
+      <div class="r2">
+        <div class="card kp"><div><div class="tile"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div><h3>Compliance rate</h3>
+          <svg hidden viewBox="0 0 64 58" fill="none" stroke="currentColor" stroke-width="2"><rect x="18" y="2" width="28" height="15" rx="2"/><text x="32" y="13.5" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">SLA</text><path d="M32 17v6M6 38l10-10 8 3 8-4 8 4 8-3 10 10M20 44l6-6 6 4 6-4 6 6M16 28l-8 14M48 28l8 14"/></svg></div>
+          <div><div class="big" id="k-comp">—</div><div class="cap" id="k-comp-sub">Resolved within SLA</div></div></div>
+        <div class="card kp"><div><div class="tile o"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div><h3>Avg resolution time</h3>
+          <svg hidden viewBox="0 0 64 58" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="38" cy="32" r="20"/><path d="M34 6h8M38 6v6M38 32l8-9M54 14l3-3M4 26h12M8 34h10M2 42h14"/></svg></div>
+          <div><div class="big" id="k-avg">—</div><div class="cap" id="k-avg-sub">days</div></div></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3 style="text-align:center">Support tickets trend</h3>
+        <div class="legend" style="margin-top:6px"><span><i style="background:var(--navy)"></i>Received</span><span><i style="background:var(--or)"></i>Closed</span></div>
+        <div class="fig"><svg id="trend" role="img" aria-label="Tickets received and closed per day"></svg></div>
+        <div class="small mute" style="text-align:center">Reporting date</div>
+      </div>
+      <div class="r2">
+        <div class="card"><h3>Open tickets by client</h3><div class="fig" style="height:260px"><svg id="clichart" role="img" aria-label="Open tickets by client, lowest to highest"></svg></div></div>
+        <div class="card"><h3>Open tickets by module</h3><div id="d-mod"></div></div>
+      </div>
+      <h3 style="margin:24px 0 8px">Breached and at-risk tickets</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Module</th><th>Title</th><th>Client</th><th>Priority</th><th>Assignee</th><th class="num">Over by</th></tr></thead><tbody id="d-risk"></tbody></table></div>
+    </section>
+
+    <!-- tickets -->
+    <section id="v-tickets" hidden>
+      <div class="mhead"><div><h2 id="t-head">Support queue</h2><div class="small mute" id="t-count"></div></div><button id="t-new">New ticket</button></div>
+      <div class="bar">
+        <input id="q" type="search" placeholder="Search title, ID, T-code" aria-label="Search">
+        <select id="f-client" aria-label="Client"></select>
+        <details class="msel" id="f-status"><summary id="f-status-sum">All statuses</summary><div class="msel-list" id="f-status-list"></div></details>
+        <select id="f-sla" aria-label="SLA"><option value="">All SLA states</option><option value="breach">Breached</option><option value="soon">Due soon</option><option value="ok">On track</option></select>
+      </div>
+      <div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Module</th><th>Title</th><th>Client</th><th>Priority</th><th>Status</th><th>Assignee</th><th class="num">Age</th><th>SLA</th></tr></thead><tbody id="t-body"></tbody></table></div>
+      <div class="empty" id="t-empty" hidden>No tickets match. Clear the filters or log a new ticket.</div>
+    </section>
+
+    <!-- summary -->
+    <section id="v-sum" hidden style="max-width:860px">
+      <div class="mhead"><h2>Report</h2></div>
+      <p class="mute" style="margin:0">Drafts the twice-weekly status update from the tickets in this workspace (and the module selected in the sidebar). Edit it, then copy it into your email or deck.</p>
+      <div class="bar" style="margin-top:14px">
+        <select id="s-period" aria-label="Period"><option value="3.5">Since last update (3.5 days)</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select>
+        <button id="s-gen">Draft update</button><button class="ghost" id="s-copy" disabled>Copy</button>
+      </div>
+      <p class="small mute" id="s-state"></p>
+      <textarea id="s-out" class="out" style="min-height:380px" placeholder="Your draft will appear here." aria-label="Draft update"></textarea>
+    </section>
+
+    <!-- client portal -->
+    <section id="v-portal" hidden>
+      <div class="mhead"><h2 id="p-head">Your requests</h2></div>
+      <div class="g2" style="align-items:start">
+        <form class="card" id="p-form">
+          <h3>Raise a support request</h3>
+          <label for="p-title">What's the problem?</label><input id="p-title" required placeholder="e.g. Cannot post vendor invoice in MIRO">
+          <label for="p-module">Area</label><select id="p-module"></select>
+          <label for="p-pri">How urgent?</label>
+          <select id="p-pri"><option value="High">High · Business stopped or major process down</option><option value="Medium" selected>Medium · Workaround exists</option><option value="Low">Low · Question or minor issue</option></select>
+          <label for="p-desc">Details: steps, error message, T-code or Fiori app</label><textarea id="p-desc"></textarea>
+          <button style="margin-top:16px">Submit request</button>
+          <div id="p-msg" class="notice" hidden></div>
+        </form>
+        <div id="p-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const MODS=[['DEV','#2563eb'],['BASIS','#0f766e'],['FINANCE','#7c3aed'],['MM','#ea580c'],['EAM','#16a34a'],['SD','#0284c7'],['PS','#9333ea'],['SFC','#db2777'],['DATA','#475569'],['OCM','#b45309']];
+const MCOL=Object.fromEntries(MODS);
+const MICO={ALL:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+DEV:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+BASIS:'<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/>',
+FINANCE:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+MM:'<path d="M3 7.5 12 3l9 4.5-9 4.5zM3 7.5v9L12 21l9-4.5v-9M12 12v9"/>',
+EAM:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+SD:'<path d="M3 4h2l2.4 11h11L21 8H6.3"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17.5" cy="19.5" r="1.3"/>',
+PS:'<path d="M3 4v16h18"/><path d="M7 8h7M10 12h8M8 16h6"/>',
+SFC:'<path d="M3 21V10l6 4v-4l6 4V5h5v16zM7 17h2M12 17h2M17 17h1"/>',
+DATA:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+OCM:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16.5 4.2a3.5 3.5 0 0 1 0 6.6M21.5 20c0-2.8-1.6-4.9-4-5.7"/>'};
+const NICO={dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+tickets:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M15 6v12" stroke-dasharray="2 2.5"/>',
+sum:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',portal:'<path d="M4 4h16v12H8l-4 4z"/>'};
+const svgi=(p,c)=>`<svg class="mi" viewBox="0 0 24 24" aria-hidden="true"${c?` style="--dot:${c}"`:''}>${p}</svg>`;
+const LEGACY={FI:'FINANCE',CO:'FINANCE',Fiori:'DEV',PP:'SFC',Basis:'BASIS',PM:'EAM',HCM:'OCM'};
+const PRIS=['High','Medium','Low'],PLEG={P1:'High',P2:'High',P3:'Medium',P4:'Low'};
+const SLA={High:24,Medium:72,Low:120};
+const STATUSES=['New','In progress','Awaiting client','Resolved','Closed'];
+const GROUP={'New':'Not started','In progress':'In progress','Awaiting client':'In progress','Resolved':'Closed','Closed':'Closed'};
+const ROLE={consultant:'Support consultant',director:'Director',client:'Client key user'};
+const H=36e5,D=24*H;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let firms=[],tickets=[],me=null,openId=null,mod='';
+const CFG=window.HD_CONFIG||{};
+const sb=window.supabase&&CFG.supabaseUrl&&!/YOUR-/.test(CFG.supabaseUrl+CFG.supabaseKey)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey):null;
+const norm=t=>({...t,module:LEGACY[t.module]||t.module,priority:PLEG[t.priority]||t.priority});
+const firm=()=>firms.find(f=>f.id===me?.firmId);
+const modList=()=>MODS.map(m=>m[0]);
+const mcol=m=>MCOL[m]||'#475569';
+const scope=()=>tickets.filter(t=>t.firmId===me?.firmId&&(me.role!=='client'||t.client===me.client)&&(!mod||t.module===mod));
+const isOpen=t=>GROUP[t.status]!=='Closed';
+function sla(t,now=Date.now()){
+  const due=t.created+(SLA[t.priority]||72)*H;
+  if(!isOpen(t))return (t.resolved||now)<=due?{k:'met',l:'Met'}:{k:'breach',l:'Missed',over:(t.resolved||now)-due};
+  if(now>due)return{k:'breach',l:'Breached',over:now-due};
+  if(now>due-(SLA[t.priority]||72)*H*.25)return{k:'soon',l:'Due in '+dur(due-now)};
+  return{k:'ok',l:'On track'};
+}
+function dur(ms){const h=ms/H;return h<1?Math.max(1,Math.round(h*60))+'m':h<48?Math.round(h)+'h':Math.round(h/24)+'d'}
+const fmt=ms=>new Date(ms).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const mtag=m=>`<span class="mtag" style="--dot:${mcol(m)}">${esc(m)}</span>`;
+function opts(el,list,all){const v=el.value;el.innerHTML=(all?`<option value="">${esc(all)}</option>`:'')+list.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if([...el.options].some(o=>o.value===v))el.value=v}
+function msg(el,t){el.textContent=t;el.hidden=!t}
+$('e-mods').innerHTML=MODS.map(([m,c])=>`<span><i style="background:${c}"></i>${m}</span>`).join('');
+
+/* sign in */
+function renderEntry(){}
+let pendingEmail='';
+$('signin').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb)return msg($('s-msg'),'Setup not finished: add your Supabase details to config.js.');
+  const email=$('s-email').value.trim().toLowerCase(),btn=$('s-send');
+  btn.disabled=true;msg($('s-msg'),'');
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  btn.disabled=false;
+  if(error)return msg($('s-msg'),'Could not send the code: '+error.message);
+  pendingEmail=email;$('s-sent').textContent='We sent a code to '+email+'. It expires soon, so use it now.';
+  $('signin').hidden=true;$('s-verify').hidden=false;$('s-code').value='';$('s-code').focus();
+});
+$('s-verify').addEventListener('submit',async e=>{
+  e.preventDefault();const btn=$('s-check');btn.disabled=true;msg($('s-msg'),'');
+  const {error}=await sb.auth.verifyOtp({email:pendingEmail,token:$('s-code').value.trim(),type:'email'});
+  btn.disabled=false;
+  if(error)msg($('s-msg'),'That code did not work: '+error.message);
+});
+$('s-back').addEventListener('click',e=>{e.preventDefault();$('s-verify').hidden=true;$('signin').hidden=false;msg($('s-msg'),'')});
+$('signout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();signedOut()});
+function signedOut(){me=null;firms=[];tickets=[];if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
+
+/* shell */
+const VIEWS={dash:['v-dash','Dashboard'],tickets:['v-tickets','Tickets'],sum:['v-sum','Report'],portal:['v-portal','My requests']};
+const allowed=()=>me.role==='client'?['portal']:['dash','tickets','sum'];
+let view='dash';
+function route(){
+  const ok=me&&firm();$('entry').hidden=!!ok;$('app').hidden=!ok;
+  if(!ok){renderEntry();return}
+  const al=allowed();view=location.hash.slice(1);if(!al.includes(view))view=al[0];
+  for(const k in VIEWS)$(VIEWS[k][0]).hidden=k!==view;
+  const f=firm();
+  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];
+  $('navs').innerHTML=al.map(k=>`<button class="nav${k===view?' on':''}" data-v="${k}">${svgi(NICO[k])}${VIEWS[k][1]}</button>`).join('');
+  const showMods=me.role!=='client';$('modlbl').hidden=!showMods;
+  $('mods').innerHTML=showMods?`<button class="mod all${mod?'':' on'}" data-m="">${svgi(MICO.ALL,'var(--or)')}All modules</button>`+modList().map(m=>`<button class="mod${m===mod?' on':''}" data-m="${esc(m)}">${svgi(MICO[m]||MICO.ALL,mcol(m))}${esc(m)}</button>`).join(''):'';
+  render();
+}
+$('navs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){location.hash=b.dataset.v}});
+$('mods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){mod=b.dataset.m;route()}});
+addEventListener('hashchange',route);
+
+function render(){
+  if(!me||!firm())return;
+  const f=firm();
+  opts($('f-client'),f.clients,'All clients');opts($('p-module'),modList());
+  renderDash();renderTickets();renderPortal();
+  if(openId)openTicket(openId);
+}
+
+/* dashboard */
+function stats(days){
+  const all=scope(),now=Date.now(),from=now-days*D;
+  const open=all.filter(isOpen),res=all.filter(t=>!isOpen(t)&&t.resolved);
+  const resP=res.filter(t=>t.resolved>=from),newP=all.filter(t=>t.created>=from);
+  const base=resP.length?resP:res;
+  const met=base.filter(t=>sla(t).k==='met').length;
+  return{all,open,res,resP,newP,br:open.filter(t=>sla(t).k==='breach'),
+    comp:base.length?Math.round(met/base.length*100):null,avg:base.length?base.reduce((s,t)=>s+(t.resolved-t.created),0)/base.length:null,usedAll:!resP.length&&res.length>0};
+}
+function bars(el,pairs){const max=Math.max(1,...pairs.map(p=>p[1]));$(el).innerHTML=pairs.length?pairs.map(([k,v,c])=>`<div class="hrow"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%;background:${c||'var(--btn)'}"></div></div><b style="text-align:right">${v}</b></div>`).join(''):'<p class="mute small">Nothing open.</p>'}
+function renderDash(){
+  if(me.role==='client')return;
+  const days=+$('d-period').value,s=stats(days);
+  $('d-head').textContent='Summary stats'+(mod?' · '+mod:'');$('d-sub').textContent=firm().name+' · '+s.all.length+' tickets · updated '+fmt(Date.now());
+  $('k-new').textContent=s.newP.length;$('k-closed').textContent=s.resP.length;$('k-total').textContent=s.all.length;
+  const g={'Closed':0,'In progress':0,'Not started':0};s.all.forEach(t=>g[GROUP[t.status]]++);
+  $('k-status').innerHTML=[['Closed','#2e9e4f','#fff'],['In progress','#f5e400','#111'],['Not started','#e01b1b','#fff']].map(([k,bg,fg])=>`<div class="srow"><span class="sbox" style="background:${bg};color:${fg}">${g[k]}</span>${k}</div>`).join('');
+  const pc={High:0,Medium:0,Low:0};s.open.forEach(t=>pc[t.priority]=(pc[t.priority]||0)+1);
+  $('k-prio').innerHTML=PRIS.map(p=>`<div><b class="p-${p}">${pc[p]}</b><span>${p}</span></div>`).join('');
+  $('k-comp').textContent=s.comp==null?'—':s.comp+'%';
+  $('k-comp').style.color=s.comp==null?'':s.comp<80?'var(--red)':'';
+  $('k-comp-sub').textContent=s.usedAll?'Resolved within SLA (all time)':'Resolved within SLA';
+  $('k-avg').textContent=s.avg==null?'—':(s.avg/D).toFixed(1);
+  $('k-avg-sub').textContent=s.usedAll?'days (all time)':'days';
+  const by=f=>Object.entries(s.open.reduce((a,t)=>(a[t[f]]=(a[t[f]]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]);
+  drawCli();bars('d-mod',by('module').map(([k,v])=>[k,v,mcol(k)]));
+  const risk=s.open.filter(t=>['breach','soon'].includes(sla(t).k)).sort((a,b)=>(sla(b).over||0)-(sla(a).over||0));
+  $('d-risk').innerHTML=risk.length?risk.map(t=>{const x=sla(t);return `<tr tabindex="0" data-id="${esc(t.id)}"><td class="code">${esc(t.code)}</td><td>${mtag(t.module)}</td><td>${esc(t.title)}</td><td>${esc(t.client)}</td><td class="p-${esc(t.priority)}">${esc(t.priority)}</td><td>${esc(t.assignee||'Unassigned')}</td><td class="num"><span class="chip c-${x.k}">${x.over?dur(x.over):esc(x.l)}</span></td></tr>`}).join(''):'<tr><td colspan="7" class="mute">No tickets at risk.</td></tr>';
+  drawTrend();
+}
+$('d-period').addEventListener('change',renderDash);
+const csvg=$('clichart');
+function drawCli(){
+  if(!me||me.role==='client'||$('v-dash').hidden)return;
+  const W=csvg.clientWidth,Hh=csvg.clientHeight;if(!W||!Hh)return;
+  const open=scope().filter(isOpen),names=[...new Set([...(firm().clients||[]),...open.map(t=>t.client)])];
+  const data=names.map(n=>[n,open.filter(t=>t.client===n).length]).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
+  const L=28,R=8,T=22,B=30,max=Math.max(2,...data.map(d=>d[1])),slot=(W-L-R)/Math.max(1,data.length),bw=Math.min(56,slot*.6),y=v=>T+(Hh-T-B)*(1-v/max);
+  let g='';const step=max<=5?1:Math.ceil(max/5);
+  for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  data.forEach(([n,v],i)=>{const cx=L+slot*(i+.5),top=y(v),lab=W<480&&n.length>8?n.slice(0,7)+'…':n;
+    if(v)g+=`<rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${y(0)-top}" rx="5" fill="${i===data.length-1?'var(--or)':'var(--btn)'}"><title>${esc(n)}: ${v}</title></rect>`;
+    g+=`<text x="${cx}" y="${top-7}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${v}</text><text x="${cx}" y="${Hh-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(lab)}</text>`});
+  csvg.innerHTML=g;
+}
+new ResizeObserver(drawCli).observe(csvg);
+const tsvg=$('trend');
+function drawTrend(){
+  if(!me||me.role==='client'||$('v-dash').hidden)return;
+  const W=tsvg.clientWidth,Hh=tsvg.clientHeight;if(!W||!Hh)return;
+  const days=+$('d-period').value,all=scope();
+  const start=new Date();start.setHours(0,0,0,0);const t0=start.getTime()-(days-1)*D;
+  const rec=Array(days).fill(0),clo=Array(days).fill(0);
+  all.forEach(t=>{const i=Math.floor((t.created-t0)/D);if(i>=0&&i<days)rec[i]++;if(t.resolved){const j=Math.floor((t.resolved-t0)/D);if(j>=0&&j<days)clo[j]++}});
+  const small=W<520,L=34,R=12,T=12,B=small?22:30,max=Math.max(2,...rec,...clo);
+  const x=i=>L+(days===1?0:i*(W-L-R)/(days-1)),y=v=>T+(Hh-T-B)*(1-v/max);
+  let g='';const step=max<=5?1:Math.ceil(max/5);
+  for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  const every=small?Math.ceil(days/4):days>14?3:1;
+  for(let i=0;i<days;i+=every){const d=new Date(t0+i*D);g+=`<text x="${x(i)}" y="${Hh-6}" text-anchor="${i===0?'start':i+every>=days&&i===days-1?'end':'middle'}" font-size="12" fill="var(--mute)">${d.getDate()} ${d.toLocaleString(undefined,{month:'short'})}</text>`}
+  const line=(a,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${a.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`+a.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${c}"><title>${v}</title></circle>`).join('');
+  tsvg.innerHTML=g+line(rec,'var(--ink)')+line(clo,'var(--or)');
+}
+const ro=new ResizeObserver(drawTrend);ro.observe(tsvg);
+
+/* tickets */
+const filt={};
+for(const k of['f-client','f-sla','q'])$(k).addEventListener('input',()=>{filt[k]=$(k).value;renderTickets()});
+const stSel=new Set();
+$('f-status-list').innerHTML=STATUSES.map(v=>`<label><input type="checkbox" value="${v}">${v}</label>`).join('')+'<div class="acts"><button type="button" data-all="open">Open only</button><button type="button" data-all="">Clear</button></div>';
+function stSum(){$('f-status-sum').textContent=!stSel.size?'All statuses':stSel.size<=2?[...stSel].join(', '):stSel.size+' statuses';for(const c of $('f-status-list').querySelectorAll('input'))c.checked=stSel.has(c.value)}
+$('f-status-list').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;c.checked?stSel.add(c.value):stSel.delete(c.value);stSum();renderTickets()});
+$('f-status-list').addEventListener('click',e=>{const b=e.target.closest('[data-all]');if(!b)return;stSel.clear();if(b.dataset.all==='open')['New','In progress','Awaiting client'].forEach(v=>stSel.add(v));stSum();renderTickets()});
+document.addEventListener('click',e=>{if(!e.target.closest('#f-status'))$('f-status').open=false});
+function renderTickets(){
+  if(me.role==='client')return;
+  const q=$('q').value.toLowerCase(),c=$('f-client').value,sl=$('f-sla').value,all=scope();
+  const rank={High:0,Medium:1,Low:2};
+  const list=all.filter(t=>(!c||t.client===c)&&(!stSel.size||stSel.has(t.status))&&(!sl||(isOpen(t)&&sla(t).k===sl))&&(!q||[t.code,t.title,t.desc,t.tcode].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(isOpen(b)-isOpen(a))||(rank[a.priority]-rank[b.priority])||(a.created-b.created));
+  $('t-head').textContent='Support queue'+(mod?' · '+mod:'');
+  $('t-body').innerHTML=list.map(t=>{const s=sla(t);return `<tr tabindex="0" data-id="${esc(t.id)}"><td class="code">${esc(t.code)}</td><td>${mtag(t.module)}</td><td>${esc(t.title)}</td><td>${esc(t.client)}</td><td class="p-${esc(t.priority)}">${esc(t.priority)}</td><td><select class="stsel" data-st="${esc(t.id)}" aria-label="Status of ${esc(t.code)}">${STATUSES.map(v=>`<option${v===t.status?' selected':''}>${v}</option>`).join('')}</select></td><td>${esc(t.assignee||'Unassigned')}</td><td class="num">${dur(Date.now()-t.created)}</td><td><span class="chip c-${s.k}">${esc(s.l)}</span></td></tr>`}).join('');
+  $('t-empty').hidden=!!list.length;
+  $('t-count').textContent=`${list.length} shown · ${all.filter(isOpen).length} open · ${all.filter(t=>isOpen(t)&&sla(t).k==='breach').length} breaching SLA`;
+}
+$('t-body').addEventListener('change',e=>{const s=e.target.closest('[data-st]');if(!s)return;const t=tickets.find(x=>x.id===s.dataset.st);if(t)setStatus(t,s.value)});
+function setStatus(t,status,ok){return save(t,{status},ok)}
+function bindRows(id){$(id).addEventListener('click',e=>{if(e.target.closest('select,input,button'))return;const tr=e.target.closest('tr[data-id]');if(tr)openTicket(tr.dataset.id)});$(id).addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-id]');if(tr&&e.key==='Enter')openTicket(tr.dataset.id)})}
+bindRows('t-body');bindRows('d-risk');bindRows('p-list');
+
+/* drawer */
+function closeDrawer(){$('drawer').classList.remove('open');openId=null}
+$('drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeDrawer()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+function openTicket(id){
+  const t=tickets.find(x=>x.id===id);if(!t)return closeDrawer();
+  openId=id;const s=sla(t),staff=me.role!=='client',due=t.created+(SLA[t.priority]||72)*H;
+  $('sheet').innerHTML=`
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><span class="code mute">${esc(t.code)} · ${esc(t.client)}</span><h2 id="dr-title" style="margin-top:6px">${esc(t.title)}</h2></div><button class="ghost" id="dr-x">Close</button></div>
+    <div class="meta"><div><span class="mute">Module</span> ${mtag(t.module)}${t.tcode?' · '+esc(t.tcode):''}</div><div><span class="mute">Priority</span> <span class="p-${esc(t.priority)}">${esc(t.priority)}</span></div>
+    <div><span class="mute">Raised</span> ${fmt(t.created)} by ${esc(t.raisedBy||'—')}</div><div><span class="mute">SLA target</span> ${fmt(due)} <span class="chip c-${s.k}">${esc(s.l)}</span></div></div>
+    <p style="white-space:pre-wrap">${esc(t.desc||'No details given.')}</p>
+    ${staff?`<div class="g2"><div><label for="dr-status">Status</label><select id="dr-status">${STATUSES.map(v=>`<option${v===t.status?' selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label for="dr-assignee">Assignee</label><input id="dr-assignee" value="${esc(t.assignee||'')}"></div>
+    <div><label for="dr-pri">Priority</label><select id="dr-pri">${PRIS.map(v=>`<option${v===t.priority?' selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label for="dr-mod">Module</label><select id="dr-mod">${modList().map(v=>`<option${v===t.module?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
+    <div><label for="dr-tcode">T-code / app</label><input id="dr-tcode" value="${esc(t.tcode||'')}"></div></div>
+    <button id="dr-save" style="margin-top:14px">Save changes</button>`:`<p><span class="mute">Status</span> <b>${esc(t.status)}</b> · <span class="mute">Assigned to</span> ${esc(t.assignee||'Support team')}</p>`}
+    <h3 style="margin-top:26px">Updates</h3>
+    <div>${(t.notes||[]).map(n=>`<div class="note"><div class="small mute">${esc(n.by)} · ${fmt(n.t)}</div>${esc(n.text)}</div>`).join('')||'<p class="mute small">No updates yet.</p>'}</div>
+    <label for="dr-note">Add an update</label><textarea id="dr-note"></textarea>
+    <button class="ghost" id="dr-addnote" style="margin-top:10px">Post update</button><p class="small mute" id="dr-msg"></p>`;
+  $('drawer').classList.add('open');$('dr-x').onclick=closeDrawer;
+  if(staff)$('dr-save').onclick=async()=>{const ch={status:$('dr-status').value,assignee:$('dr-assignee').value.trim(),priority:$('dr-pri').value,module:$('dr-mod').value,tcode:$('dr-tcode').value.trim()};
+    const oldCode=t.code,oldMod=t.module,row=await save(t,ch,'Saved.');
+    if(row&&ch.module!==oldMod)await addNote(t,`Moved from ${oldMod} to ${ch.module}. Ticket ID changed from ${oldCode} to ${row.code}.`)};
+  $('dr-addnote').onclick=async()=>{const text=$('dr-note').value.trim();if(!text)return;if(await addNote(t,text)){$('dr-note').value='';const m=$('dr-msg');if(m)m.textContent='Update posted.'}};
+}
+function fail(text){const m=$('dr-msg');if(m&&$('drawer').classList.contains('open'))m.textContent=text;else note(text)}
+async function save(t,ch,ok){
+  const {data,error}=await sb.from('tickets').update(ch).eq('id',t.id).select('code').maybeSingle();
+  if(error){fail('Not saved: '+error.message);refresh();return null}
+  const m=$('dr-msg');if(ok&&m)m.textContent=ok;refresh();return data||{};
+}
+async function addNote(t,text){
+  const {error}=await sb.from('ticket_notes').insert({ticket_id:t.id,firm_id:me.firmId,author:me.name+(me.role==='client'?' ('+me.client+')':''),body:text});
+  if(error){fail('Not posted: '+error.message);return false}
+  refresh();return true;
+}
+$('t-new').addEventListener('click',()=>{
+  openId=null;const f=firm();
+  $('sheet').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><h2 id="dr-title">New ticket</h2><button class="ghost" id="dr-x">Close</button></div>
+  <form id="n-form"><label for="n-title">Title</label><input id="n-title" required>
+  <div class="g2"><div><label for="n-client">Client</label><select id="n-client">${f.clients.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+  <div><label for="n-module">Module</label><select id="n-module">${modList().map(m=>`<option${m===mod?' selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div><label for="n-pri">Priority</label><select id="n-pri"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+  <div><label for="n-tcode">T-code / app</label><input id="n-tcode"></div></div>
+  <label for="n-assignee">Assignee</label><input id="n-assignee" value="${esc(me.name)}">
+  <label for="n-desc">Details</label><textarea id="n-desc"></textarea>
+  <button style="margin-top:14px">Log ticket</button><p class="small mute" id="n-msg"></p></form>`;
+  $('drawer').classList.add('open');$('dr-x').onclick=closeDrawer;
+  $('n-form').onsubmit=async e=>{e.preventDefault();
+    const r=await create({title:$('n-title').value.trim(),client:$('n-client').value,module:$('n-module').value,priority:$('n-pri').value,tcode:$('n-tcode').value.trim(),assignee:$('n-assignee').value.trim(),desc:$('n-desc').value.trim(),status:'In progress',raisedBy:me.name});
+    if(r===true)closeDrawer();else $('n-msg').textContent=r};
+});
+async function create(d){
+  const {error}=await sb.from('tickets').insert({firm_id:me.firmId,title:d.title,description:d.desc||null,client:d.client,module:d.module,priority:d.priority,status:d.status,assignee:d.assignee||null,tcode:d.tcode||null,raised_by:d.raisedBy});
+  if(error)return 'Not saved: '+error.message;
+  refresh();return true;
+}
+
+/* portal */
+$('p-form').addEventListener('submit',async e=>{e.preventDefault();
+  const r=await create({title:$('p-title').value.trim(),client:me.client,module:$('p-module').value,priority:$('p-pri').value,desc:$('p-desc').value.trim(),status:'New',assignee:'',tcode:'',raisedBy:me.name});
+  if(r===true){$('p-title').value=$('p-desc').value='';msg($('p-msg'),'Request submitted. You can follow it on the right.')}else msg($('p-msg'),r)});
+function renderPortal(){
+  if(me.role!=='client')return;
+  const list=scope().sort((a,b)=>b.created-a.created);
+  $('p-head').textContent=me.client+' requests';
+  $('p-list').innerHTML=list.length?`<table class="stack"><thead><tr><th>ID</th><th>Request</th><th>Status</th><th class="num">Raised</th></tr></thead><tbody>${list.map(t=>`<tr tabindex="0" data-id="${esc(t.id)}"><td class="code">${esc(t.code)}</td><td>${esc(t.title)}<div class="small">${mtag(t.module)} <span class="p-${esc(t.priority)}">${esc(t.priority)}</span></div></td><td><span class="chip ${isOpen(t)?'c-soon':'c-met'}">${esc(t.status)}</span></td><td class="num">${dur(Date.now()-t.created)} ago</td></tr>`).join('')}</tbody></table>`:'<div class="card empty">No requests yet. Raise your first one.</div>';
+}
+
+/* director update */
+function fallbackSummary(days){
+  const s=stats(days),f=firm(),L=[];
+  L.push(`Support update: ${f.name}${mod?' ('+mod+')':''}`,`Period: last ${days} days, to ${fmt(Date.now())}`,'','Headline',`${s.newP.length} new tickets came in and ${s.resP.length} were closed. ${s.open.length} remain open, ${s.br.length} of them past SLA.`,'');
+  L.push('Numbers',`- Open: ${s.open.length}`,`- Closed this period: ${s.resP.length}`,`- SLA compliance: ${s.comp==null?'n/a':s.comp+'%'}`,`- Average resolution time: ${s.avg==null?'n/a':(s.avg/D).toFixed(1)+' days'}`,'');
+  L.push('Breaches and risks',...(s.br.length?s.br.map(t=>`- ${t.code} ${t.client} (${t.module}, ${t.priority}): ${t.title}. ${dur(sla(t).over)} over. Owner: ${t.assignee||'unassigned'}`):['- None']),'');
+  const cl={};s.open.forEach(t=>cl[t.client]=(cl[t.client]||0)+1);
+  L.push('Open by client',...Object.entries(cl).map(([c,n])=>`- ${c}: ${n}`),'','Next actions','- Clear breached tickets first, starting with High priority.','- Chase clients on tickets awaiting their input.');
+  return L.join('\n');
+}
+$('s-gen').addEventListener('click',async()=>{
+  const days=+$('s-period').value,out=$('s-out'),btn=$('s-gen');
+  btn.disabled=true;$('s-state').textContent='Drafting…';out.value='';
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch('/api/report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({days,module:mod})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.text)throw new Error(j.error||('error '+r.status));
+    out.value=j.text;$('s-state').textContent='Draft ready. Edit anything before you send it.';
+  }catch(e){out.value=fallbackSummary(days);$('s-state').textContent='AI drafting is unavailable ('+e.message+'). Here is the standard template filled from your data.'}
+  $('s-copy').disabled=false;btn.disabled=false;
+});
+$('s-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('s-out').value);$('s-state').textContent='Copied.'}catch(e){$('s-out').select();$('s-state').textContent='Select all and copy with your keyboard.'}});
+
+/* data */
+function note(t){msg($('dbnote'),t||'')}
+let chan=null,rt=null,loading=false;
+const ms=v=>v?Date.parse(v):null;
+async function loadAll(){
+  if(!sb||!me||loading)return;loading=true;
+  const [f,t,n]=await Promise.all([
+    sb.from('firms').select('id,name,clients,sla').eq('id',me.firmId).maybeSingle(),
+    sb.from('tickets').select('*').order('created_at').limit(5000),
+    sb.from('ticket_notes').select('ticket_id,author,body,created_at').order('created_at').limit(20000)]);
+  loading=false;
+  const err=f.error||t.error||n.error;
+  if(err){note('Could not load data: '+err.message);return}
+  if(!f.data){note('Your workspace could not be found. Ask your admin to check your access.');return}
+  firms=[{id:f.data.id,name:f.data.name,clients:f.data.clients||[]}];Object.assign(SLA,f.data.sla||{});
+  const notes={};for(const r of n.data)(notes[r.ticket_id]=notes[r.ticket_id]||[]).push({t:ms(r.created_at),by:r.author,text:r.body});
+  tickets=t.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,client:r.client,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,tcode:r.tcode,raisedBy:r.raised_by,created:ms(r.created_at),resolved:ms(r.resolved_at),notes:notes[r.id]||[]}));
+  note('');route();
+}
+function refresh(){clearTimeout(rt);rt=setTimeout(loadAll,300)}
+async function signedIn(session){
+  const email=session.user.email.toLowerCase();
+  const {data,error}=await sb.from('members').select('email,firm_id,role,client,name').eq('email',email).maybeSingle();
+  if(error||!data){await sb.auth.signOut();signedOut();msg($('s-msg'),error?'Could not check your access: '+error.message:email+' is not set up for Hypercare Desk yet. Ask your admin to add you.');return}
+  me={email,firmId:data.firm_id,role:data.role,client:data.client||'',name:data.name||email};
+  if(!location.hash)location.hash=me.role==='client'?'portal':'dash';
+  await loadAll();
+  if(!chan)chan=sb.channel('hd-live').on('postgres_changes',{event:'*',schema:'public',table:'tickets'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'ticket_notes'},refresh).subscribe();
+}
+route();
+if(!sb)msg($('s-msg'),'Setup not finished: add your Supabase details to config.js.');
+else sb.auth.onAuthStateChange((ev,session)=>{
+  if(session&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN')&&!me)setTimeout(()=>signedIn(session),0);
+  if(ev==='SIGNED_OUT'&&me)signedOut();
+});
+}
+</script>
+</body>
+</html>

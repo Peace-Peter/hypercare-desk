@@ -1,0 +1,173 @@
+-- Hypercare Desk: database setup
+-- Run once in Supabase: SQL Editor > New query > paste this whole file > Run.
+
+-- ---------- Tables ----------
+
+create table public.firms (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  clients text[] not null default '{}',
+  sla jsonb not null default '{"High":24,"Medium":72,"Low":120}',  -- hours to resolve
+  created_at timestamptz not null default now()
+);
+
+-- Who can sign in, and what they see. Add people here (see members.sql).
+create table public.members (
+  email text primary key check (email = lower(email)),
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  role text not null check (role in ('consultant', 'director', 'client')),
+  client text,                                  -- required for client key users
+  name text,
+  created_at timestamptz not null default now(),
+  check (role <> 'client' or client is not null)
+);
+
+create table public.tickets (
+  id uuid primary key default gen_random_uuid(),
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  code text,                                    -- set automatically, e.g. FI-0001
+  title text not null,
+  description text,
+  client text not null,
+  module text not null check (module in ('DEV','BASIS','FINANCE','MM','EAM','SD','PS','SFC','DATA','OCM')),
+  priority text not null check (priority in ('High', 'Medium', 'Low')),
+  status text not null default 'New' check (status in ('New', 'In progress', 'Awaiting client', 'Resolved', 'Closed')),
+  assignee text,
+  tcode text,
+  raised_by text,
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz,
+  unique (firm_id, code)
+);
+create index tickets_firm_idx on public.tickets (firm_id, created_at);
+
+create table public.ticket_notes (
+  id bigint generated always as identity primary key,
+  ticket_id uuid not null references public.tickets(id) on delete cascade,
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  author text not null,
+  author_email text not null default lower(auth.jwt() ->> 'email'),
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index ticket_notes_ticket_idx on public.ticket_notes (ticket_id, created_at);
+
+-- Running number per firm and module, used for ticket IDs.
+create table public.code_counters (
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  prefix text not null,
+  last int not null default 0,
+  primary key (firm_id, prefix)
+);
+
+-- ---------- Who is signed in ----------
+
+create or replace function public.my_firm() returns uuid
+language sql stable security definer set search_path = public as $$
+  select firm_id from public.members where email = lower(auth.jwt() ->> 'email')
+$$;
+
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select role from public.members where email = lower(auth.jwt() ->> 'email')
+$$;
+
+create or replace function public.my_client() returns text
+language sql stable security definer set search_path = public as $$
+  select client from public.members where email = lower(auth.jwt() ->> 'email')
+$$;
+
+-- ---------- Ticket IDs and resolution time ----------
+-- New ticket, or module changed: give it the next ID for that module (FI-0001, MM-0001 ...).
+-- Status moves to Resolved/Closed: record when. Reopened: clear it.
+
+create or replace function public.tickets_before_write() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  p text;
+  n int;
+begin
+  if tg_op = 'INSERT' or new.module is distinct from old.module then
+    p := case when new.module = 'FINANCE' then 'FI' else new.module end;
+    insert into public.code_counters as c (firm_id, prefix, last)
+      values (new.firm_id, p, 1)
+      on conflict (firm_id, prefix) do update set last = c.last + 1
+      returning last into n;
+    new.code := p || '-' || lpad(n::text, 4, '0');
+  end if;
+
+  if new.status in ('Resolved', 'Closed') then
+    if tg_op = 'INSERT' or old.status not in ('Resolved', 'Closed') then
+      new.resolved_at := now();
+    end if;
+  else
+    new.resolved_at := null;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    new.created_at := old.created_at;
+    new.firm_id := old.firm_id;
+  end if;
+  return new;
+end $$;
+
+create trigger tickets_before_write
+  before insert or update on public.tickets
+  for each row execute function public.tickets_before_write();
+
+-- ---------- Access rules ----------
+
+alter table public.firms enable row level security;
+alter table public.members enable row level security;
+alter table public.tickets enable row level security;
+alter table public.ticket_notes enable row level security;
+alter table public.code_counters enable row level security;  -- no policies: only the trigger uses it
+
+create policy "Members read their own firm" on public.firms
+  for select to authenticated using (id = public.my_firm());
+
+create policy "Directors update firm settings" on public.firms
+  for update to authenticated
+  using (id = public.my_firm() and public.my_role() = 'director')
+  with check (id = public.my_firm());
+
+create policy "People read their own membership" on public.members
+  for select to authenticated using (email = lower(auth.jwt() ->> 'email'));
+
+-- Staff see all their firm's tickets. Client key users see only their company's.
+create policy "Read tickets" on public.tickets
+  for select to authenticated
+  using (firm_id = public.my_firm() and (public.my_role() <> 'client' or client = public.my_client()));
+
+create policy "Staff log tickets" on public.tickets
+  for insert to authenticated
+  with check (firm_id = public.my_firm() and public.my_role() in ('consultant', 'director'));
+
+create policy "Clients raise requests" on public.tickets
+  for insert to authenticated
+  with check (firm_id = public.my_firm() and public.my_role() = 'client'
+              and client = public.my_client() and status = 'New');
+
+create policy "Staff update tickets" on public.tickets
+  for update to authenticated
+  using (firm_id = public.my_firm() and public.my_role() in ('consultant', 'director'))
+  with check (firm_id = public.my_firm());
+
+-- No delete policy: tickets cannot be deleted from the app.
+
+create policy "Read notes on visible tickets" on public.ticket_notes
+  for select to authenticated
+  using (ticket_id in (select id from public.tickets));
+
+create policy "Post notes on visible tickets" on public.ticket_notes
+  for insert to authenticated
+  with check (firm_id = public.my_firm()
+              and ticket_id in (select id from public.tickets)
+              and author_email = lower(auth.jwt() ->> 'email'));
+
+-- ---------- Live updates ----------
+alter publication supabase_realtime add table public.tickets, public.ticket_notes;
+
+-- ---------- ACED workspace ----------
+insert into public.firms (name, clients)
+values ('ACED Business Solutions', array['Chappal', 'Geoplex', 'Gilmor', 'Craneburg', 'Hamilton']);
