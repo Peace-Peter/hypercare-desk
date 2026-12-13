@@ -173,7 +173,9 @@ grant select, update on public.firms to authenticated;
 grant select on public.members to authenticated;
 grant select, insert, update on public.tickets to authenticated;
 grant select, insert on public.ticket_notes to authenticated;
+revoke execute on function public.my_firm(), public.my_role(), public.my_client() from public, anon;
 grant execute on function public.my_firm(), public.my_role(), public.my_client() to authenticated;
+revoke execute on function public.tickets_before_write() from public, anon, authenticated;
 
 -- ---------- Live updates ----------
 alter publication supabase_realtime add table public.tickets, public.ticket_notes;
