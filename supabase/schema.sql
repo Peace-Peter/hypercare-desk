@@ -15,7 +15,7 @@ create table public.firms (
 create table public.members (
   email text primary key check (email = lower(email)),
   firm_id uuid not null references public.firms(id) on delete cascade,
-  role text not null check (role in ('consultant', 'director', 'client')),
+  role text not null check (role in ('consultant', 'director', 'client', 'viewer')),
   client text,                                  -- required for client key users
   name text,
   created_at timestamptz not null default now(),
@@ -161,7 +161,7 @@ create policy "Read notes on visible tickets" on public.ticket_notes
 
 create policy "Post notes on visible tickets" on public.ticket_notes
   for insert to authenticated
-  with check (firm_id = public.my_firm()
+  with check (firm_id = public.my_firm() and public.my_role() <> 'viewer'
               and ticket_id in (select id from public.tickets)
               and author_email = lower(auth.jwt() ->> 'email'));
 

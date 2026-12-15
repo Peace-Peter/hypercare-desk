@@ -278,9 +278,10 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
       <p class="lp-p">Hypercare Desk keeps support requests for every client and module in view, from the first email to close-out.</p>
       <div class="lp-form">
         <form id="signin">
-          <label for="s-email" class="small" style="margin:0 0 8px;font-weight:700;color:#0c1443">Sign in with your email</label>
-          <div class="lp-field"><input id="s-email" type="email" required autocomplete="email" placeholder="you@example.com"><button type="submit" id="s-send">Send sign-in link</button></div>
-          <p class="small" style="margin:10px 0 0 18px">We email you a link. No password needed.</p>
+          <p class="small" style="margin:0 0 8px;font-weight:700;color:#0c1443">Sign in</p>
+          <div class="lp-field" style="margin-bottom:10px"><input id="s-email" type="email" required autocomplete="username" placeholder="Email address" aria-label="Email address"></div>
+          <div class="lp-field"><input id="s-pass" type="password" required autocomplete="current-password" placeholder="Password" aria-label="Password"><button type="submit" id="s-send">Sign in</button></div>
+          <p class="small" style="margin:10px 0 0 18px">No password? <a href="#" id="s-link" style="color:#c25e17;font-weight:700">Email me a sign-in link</a></p>
         </form>
         <form id="s-verify" hidden>
           <h3>Check your email</h3>
@@ -384,7 +385,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
     <div id="navs" style="display:contents"></div>
     <div class="lbl" id="modlbl">Modules</div>
     <div id="mods" style="display:contents"></div>
-    <div class="who"><div><b id="a-name"></b><div id="a-role"></div></div><button id="signout">Sign out</button></div>
+    <div class="who"><div><b id="a-name"></b><div id="a-role"></div></div><button class="ghost" id="chpass">Change password</button><button id="signout">Sign out</button></div>
   </aside>
   <main class="main">
     <div id="dbnote" class="notice" hidden></div>
@@ -500,7 +501,8 @@ const PRIS=['High','Medium','Low'],PLEG={P1:'High',P2:'High',P3:'Medium',P4:'Low
 const SLA={High:24,Medium:72,Low:120};
 const STATUSES=['New','In progress','Awaiting client','Resolved','Closed'];
 const GROUP={'New':'Not started','In progress':'In progress','Awaiting client':'In progress','Resolved':'Closed','Closed':'Closed'};
-const ROLE={consultant:'Support consultant',director:'Director',client:'Client key user'};
+const ROLE={consultant:'Support consultant',director:'Director',client:'Client key user',viewer:'View only'};
+const canEdit=()=>!!me&&['consultant','director'].includes(me.role);
 const H=36e5,D=24*H;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -537,10 +539,18 @@ $('signin').addEventListener('submit',async e=>{
   e.preventDefault();if(!sb)return msg($('s-msg'),'Setup not finished: add your Supabase details to config.js.');
   const email=$('s-email').value.trim().toLowerCase(),btn=$('s-send');
   btn.disabled=true;msg($('s-msg'),'');
-  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});
-  btn.disabled=false;
-  if(error)return msg($('s-msg'),'Could not send the code: '+error.message);
-  pendingEmail=email;$('s-sent').textContent='We sent an email to '+email+'. Open it on this device and click the sign-in link. It expires in an hour. Nothing there? Check spam, or wait a few minutes before asking again.';
+  const {error}=await sb.auth.signInWithPassword({email,password:$('s-pass').value});
+  btn.disabled=false;$('s-pass').value='';
+  if(error)msg($('s-msg'),/invalid/i.test(error.message)?'Wrong email or password. Try again, or ask Peace to reset it.':'Could not sign in: '+error.message);
+});
+$('s-link').addEventListener('click',async e=>{
+  e.preventDefault();if(!sb)return msg($('s-msg'),'Setup not finished: add your Supabase details to config.js.');
+  const email=$('s-email').value.trim().toLowerCase();
+  if(!$('s-email').checkValidity()){$('s-email').focus();return msg($('s-msg'),'Type your email address first, then click the link again.')}
+  msg($('s-msg'),'');
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});
+  if(error)return msg($('s-msg'),'Could not send the link: '+error.message);
+  pendingEmail=email;$('s-sent').textContent='We sent an email to '+email+'. Open it on this device and click the sign-in link. It expires in an hour.';
   $('signin').hidden=true;$('s-verify').hidden=false;$('s-code').value='';$('s-code').focus();
 });
 $('s-verify').addEventListener('submit',async e=>{
@@ -550,6 +560,18 @@ $('s-verify').addEventListener('submit',async e=>{
   if(error)msg($('s-msg'),'That code did not work: '+error.message);
 });
 $('s-back').addEventListener('click',e=>{e.preventDefault();$('s-verify').hidden=true;$('signin').hidden=false;msg($('s-msg'),'')});
+$('chpass').addEventListener('click',()=>{
+  openId=null;
+  $('sheet').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><h2 id="dr-title">Change password</h2><button class="ghost" id="dr-x">Close</button></div>
+  <form id="pw-form"><label for="pw-1">New password</label><input id="pw-1" type="password" minlength="8" required autocomplete="new-password">
+  <label for="pw-2">Type it again</label><input id="pw-2" type="password" minlength="8" required autocomplete="new-password">
+  <p class="small mute">At least 8 characters.</p><button type="submit" id="pw-save">Save new password</button><p class="small" id="dr-msg"></p></form>`;
+  $('drawer').classList.add('open');$('dr-x').onclick=closeDrawer;$('pw-1').focus();
+  $('pw-form').onsubmit=async e=>{e.preventDefault();const m=$('dr-msg');
+    if($('pw-1').value!==$('pw-2').value){m.textContent='The two passwords do not match.';return}
+    $('pw-save').disabled=true;const {error}=await sb.auth.updateUser({password:$('pw-1').value});$('pw-save').disabled=false;
+    m.textContent=error?'Not changed: '+error.message:'Password changed. Use it next time you sign in.';if(!error)$('pw-form').reset()};
+});
 $('signout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();signedOut()});
 function signedOut(){me=null;firms=[];tickets=[];if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
 
@@ -563,7 +585,7 @@ function route(){
   const al=allowed();view=location.hash.slice(1);if(!al.includes(view))view=al[0];
   for(const k in VIEWS)$(VIEWS[k][0]).hidden=k!==view;
   const f=firm();
-  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];
+  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];$('t-new').hidden=!canEdit();$('chpass').hidden=me.role==='viewer';
   $('navs').innerHTML=al.map(k=>`<button class="nav${k===view?' on':''}" data-v="${k}">${svgi(NICO[k])}${VIEWS[k][1]}</button>`).join('');
   const showMods=me.role!=='client';$('modlbl').hidden=!showMods;
   $('mods').innerHTML=showMods?`<button class="mod all${mod?'':' on'}" data-m="">${svgi(MICO.ALL,'var(--or)')}All modules</button>`+modList().map(m=>`<button class="mod${m===mod?' on':''}" data-m="${esc(m)}">${svgi(MICO[m]||MICO.ALL,mcol(m))}${esc(m)}</button>`).join(''):'';
@@ -663,7 +685,7 @@ function renderTickets(){
   const list=all.filter(t=>(!c||t.client===c)&&(!stSel.size||stSel.has(t.status))&&(!sl||(isOpen(t)&&sla(t).k===sl))&&(!q||[t.code,t.title,t.desc,t.tcode].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(isOpen(b)-isOpen(a))||(rank[a.priority]-rank[b.priority])||(a.created-b.created));
   $('t-head').textContent='Support queue'+(mod?' · '+mod:'');
-  $('t-body').innerHTML=list.map(t=>{const s=sla(t);return `<tr tabindex="0" data-id="${esc(t.id)}"><td class="code">${esc(t.code)}</td><td>${mtag(t.module)}</td><td>${esc(t.title)}</td><td>${esc(t.client)}</td><td class="p-${esc(t.priority)}">${esc(t.priority)}</td><td><select class="stsel" data-st="${esc(t.id)}" aria-label="Status of ${esc(t.code)}">${STATUSES.map(v=>`<option${v===t.status?' selected':''}>${v}</option>`).join('')}</select></td><td>${esc(t.assignee||'Unassigned')}</td><td class="num">${dur(Date.now()-t.created)}</td><td><span class="chip c-${s.k}">${esc(s.l)}</span></td></tr>`}).join('');
+  $('t-body').innerHTML=list.map(t=>{const s=sla(t);return `<tr tabindex="0" data-id="${esc(t.id)}"><td class="code">${esc(t.code)}</td><td>${mtag(t.module)}</td><td>${esc(t.title)}</td><td>${esc(t.client)}</td><td class="p-${esc(t.priority)}">${esc(t.priority)}</td><td>${canEdit()?`<select class="stsel" data-st="${esc(t.id)}" aria-label="Status of ${esc(t.code)}">${STATUSES.map(v=>`<option${v===t.status?' selected':''}>${v}</option>`).join('')}</select>`:esc(t.status)}</td><td>${esc(t.assignee||'Unassigned')}</td><td class="num">${dur(Date.now()-t.created)}</td><td><span class="chip c-${s.k}">${esc(s.l)}</span></td></tr>`}).join('');
   $('t-empty').hidden=!!list.length;
   $('t-count').textContent=`${list.length} shown · ${all.filter(isOpen).length} open · ${all.filter(t=>isOpen(t)&&sla(t).k==='breach').length} breaching SLA`;
 }
@@ -678,7 +700,7 @@ $('drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeDrawer()
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 function openTicket(id){
   const t=tickets.find(x=>x.id===id);if(!t)return closeDrawer();
-  openId=id;const s=sla(t),staff=me.role!=='client',due=t.created+(SLA[t.priority]||72)*H;
+  openId=id;const s=sla(t),staff=canEdit(),due=t.created+(SLA[t.priority]||72)*H;
   $('sheet').innerHTML=`
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><span class="code mute">${esc(t.code)} · ${esc(t.client)}</span><h2 id="dr-title" style="margin-top:6px">${esc(t.title)}</h2></div><button class="ghost" id="dr-x">Close</button></div>
     <div class="meta"><div><span class="mute">Module</span> ${mtag(t.module)}${t.tcode?' · '+esc(t.tcode):''}</div><div><span class="mute">Priority</span> <span class="p-${esc(t.priority)}">${esc(t.priority)}</span></div>
@@ -692,13 +714,13 @@ function openTicket(id){
     <button id="dr-save" style="margin-top:14px">Save changes</button>`:`<p><span class="mute">Status</span> <b>${esc(t.status)}</b> · <span class="mute">Assigned to</span> ${esc(t.assignee||'Support team')}</p>`}
     <h3 style="margin-top:26px">Updates</h3>
     <div>${(t.notes||[]).map(n=>`<div class="note"><div class="small mute">${esc(n.by)} · ${fmt(n.t)}</div>${esc(n.text)}</div>`).join('')||'<p class="mute small">No updates yet.</p>'}</div>
-    <label for="dr-note">Add an update</label><textarea id="dr-note"></textarea>
-    <button class="ghost" id="dr-addnote" style="margin-top:10px">Post update</button><p class="small mute" id="dr-msg"></p>`;
+    ${me.role!=='viewer'?`<label for="dr-note">Add an update</label><textarea id="dr-note"></textarea>
+    <button class="ghost" id="dr-addnote" style="margin-top:10px">Post update</button>`:''}<p class="small mute" id="dr-msg"></p>`;
   $('drawer').classList.add('open');$('dr-x').onclick=closeDrawer;
   if(staff)$('dr-save').onclick=async()=>{const ch={status:$('dr-status').value,assignee:$('dr-assignee').value.trim(),priority:$('dr-pri').value,module:$('dr-mod').value,tcode:$('dr-tcode').value.trim()};
     const oldCode=t.code,oldMod=t.module,row=await save(t,ch,'Saved.');
     if(row&&ch.module!==oldMod)await addNote(t,`Moved from ${oldMod} to ${ch.module}. Ticket ID changed from ${oldCode} to ${row.code}.`)};
-  $('dr-addnote').onclick=async()=>{const text=$('dr-note').value.trim();if(!text)return;if(await addNote(t,text)){$('dr-note').value='';const m=$('dr-msg');if(m)m.textContent='Update posted.'}};
+  if($('dr-addnote'))$('dr-addnote').onclick=async()=>{const text=$('dr-note').value.trim();if(!text)return;if(await addNote(t,text)){$('dr-note').value='';const m=$('dr-msg');if(m)m.textContent='Update posted.'}};
 }
 function fail(text){const m=$('dr-msg');if(m&&$('drawer').classList.contains('open'))m.textContent=text;else note(text)}
 async function save(t,ch,ok){
