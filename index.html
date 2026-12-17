@@ -144,6 +144,8 @@ td.num,th.num{text-align:right;white-space:nowrap}
 select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .drawer{position:fixed;inset:0;background:rgba(5,10,46,.45);display:none;justify-content:flex-end;z-index:10}
 .drawer.open{display:flex}
+.sheet.wide{width:min(1000px,100%)}
+.sheet.wide td select{width:auto;min-width:118px;min-height:36px;padding:4px 8px;font-size:14px}
 .sheet{width:min(560px,100%);height:100%;overflow:auto;background:var(--panel);padding:24px}
 .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-size:14px;margin:14px 0}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -432,7 +434,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 
     <!-- tickets -->
     <section id="v-tickets" hidden>
-      <div class="mhead"><div><h2 id="t-head">Support queue</h2><div class="small mute" id="t-count"></div></div><button id="t-new">New ticket</button></div>
+      <div class="mhead"><div><h2 id="t-head">Support queue</h2><div class="small mute" id="t-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="t-import">Import emails</button><button class="ghost" id="t-nextid">Get next ID</button><button id="t-new">New ticket</button></div></div>
       <div class="bar">
         <input id="q" type="search" placeholder="Search title, ID, T-code" aria-label="Search">
         <select id="f-client" aria-label="Client"></select>
@@ -585,7 +587,7 @@ function route(){
   const al=allowed();view=location.hash.slice(1);if(!al.includes(view))view=al[0];
   for(const k in VIEWS)$(VIEWS[k][0]).hidden=k!==view;
   const f=firm();
-  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];$('t-new').hidden=!canEdit();$('chpass').hidden=me.role==='viewer';
+  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];$('t-new').hidden=$('t-import').hidden=$('t-nextid').hidden=!canEdit();$('chpass').hidden=me.role==='viewer';
   $('navs').innerHTML=al.map(k=>`<button class="nav${k===view?' on':''}" data-v="${k}">${svgi(NICO[k])}${VIEWS[k][1]}</button>`).join('');
   const showMods=me.role!=='client';$('modlbl').hidden=!showMods;
   $('mods').innerHTML=showMods?`<button class="mod all${mod?'':' on'}" data-m="">${svgi(MICO.ALL,'var(--or)')}All modules</button>`+modList().map(m=>`<button class="mod${m===mod?' on':''}" data-m="${esc(m)}">${svgi(MICO[m]||MICO.ALL,mcol(m))}${esc(m)}</button>`).join(''):'';
@@ -695,7 +697,7 @@ function bindRows(id){$(id).addEventListener('click',e=>{if(e.target.closest('se
 bindRows('t-body');bindRows('d-risk');bindRows('p-list');
 
 /* drawer */
-function closeDrawer(){$('drawer').classList.remove('open');openId=null}
+function closeDrawer(){$('drawer').classList.remove('open');$('sheet').classList.remove('wide');openId=null}
 $('drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeDrawer()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 function openTicket(id){
@@ -733,6 +735,135 @@ async function addNote(t,text){
   if(error){fail('Not posted: '+error.message);return false}
   refresh();return true;
 }
+/* ---- Get next ID + Import emails ---- */
+const PFX=m=>m==='FINANCE'?'FI':m;
+const ID_RE=/\b(DEV|BASIS|FI|MM|EAM|SD|PS|SFC|DATA|OCM)-\d{4}\b/gi;
+function copyText(t,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1500)}};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>{prompt('Copy this:',t)});else prompt('Copy this:',t)}
+function sheetHead(title){return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h2 id="dr-title">${esc(title)}</h2><button class="ghost" id="dr-x">Close</button></div>`}
+function openSheet(html,wide){openId=null;$('sheet').classList.toggle('wide',!!wide);$('sheet').innerHTML=html;$('drawer').classList.add('open');$('dr-x').onclick=closeDrawer}
+
+$('t-nextid').addEventListener('click',()=>{
+  openSheet(sheetHead('Get next ticket ID')+`
+  <p class="mute small" style="margin-top:0">Pick the module, then use the ID in the subject of your acknowledgement email.</p>
+  <div class="g2"><div><label for="ni-mod">Module</label><select id="ni-mod">${modList().map(m=>`<option${m===mod?' selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div style="align-self:end"><button id="ni-get" style="width:100%">Get ID</button></div></div>
+  <div id="ni-out" hidden style="margin-top:18px;padding:18px;border:1px solid var(--rule);border-radius:12px">
+    <div class="small mute">Your ID</div><div id="ni-code" style="font-size:34px;font-weight:900;letter-spacing:.02em"></div>
+    <p class="small mute" style="margin:6px 0 12px">Add this to the end of the email subject, for example: RE: Request for new GL account <b id="ni-tag"></b></p>
+    <button id="ni-copy">Copy [ID] for subject</button>
+  </div>
+  <p class="small" id="dr-msg"></p>
+  <h3 style="margin-top:26px">IDs waiting for import</h3><p class="small mute" style="margin-top:0">Given out but no email with this ID has been imported yet.</p><div id="ni-list" class="small">Loading…</div>`);
+  const list=async()=>{const {data,error}=await sb.from('reserved_codes').select('code,module,reserved_by,reserved_at').is('used_at',null).order('reserved_at',{ascending:false});
+    if(!$('ni-list'))return;
+    $('ni-list').innerHTML=error?esc(error.message):data.length?`<table><tbody>${data.map(r=>`<tr><td class="code">${esc(r.code)}</td><td>${fmt(ms(r.reserved_at))}</td><td class="mute">${esc(r.reserved_by)}</td><td><button class="ghost" data-cancel="${esc(r.code)}" style="min-height:32px;padding:0 10px">Cancel</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">None.</p>'};
+  list();
+  $('ni-list').addEventListener('click',async e=>{const b=e.target.closest('[data-cancel]');if(!b)return;
+    if(!confirm('Cancel '+b.dataset.cancel+'? The number will not be reused.'))return;
+    const {error}=await sb.from('reserved_codes').delete().eq('code',b.dataset.cancel).eq('firm_id',me.firmId);if(error)msg($('dr-msg'),error.message);list()});
+  $('ni-get').onclick=async()=>{const b=$('ni-get');b.disabled=true;
+    const {data,error}=await sb.rpc('reserve_code',{p_module:$('ni-mod').value});b.disabled=false;
+    if(error){$('dr-msg').textContent='Could not get an ID: '+error.message;return}
+    $('ni-out').hidden=false;$('ni-code').textContent=data;$('ni-tag').textContent='['+data+']';
+    $('ni-copy').onclick=()=>copyText('['+data+']',$('ni-copy'));list()};
+});
+
+/* parse what Outlook / Excel puts on the clipboard */
+function parseRows(text){
+  const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lines.length)return[];
+  const split=l=>l.includes('\t')?l.split('\t'):csvSplit(l);
+  const rows=lines.map(split);
+  const hi=rows.findIndex(r=>r.some(c=>/^(from|to|subject)$/i.test(c.trim())));
+  let col={from:0,subject:1,date:2,sent:false};
+  if(hi>=0){const h=rows[hi].map(c=>c.trim().toLowerCase());
+    const f=h.indexOf('from'),t=h.indexOf('to'),s=h.indexOf('subject'),d=h.findIndex(x=>/^(received|sent|date|date received|date sent)$/.test(x));
+    col={from:f>=0?f:t,subject:s,date:d,sent:f<0&&t>=0}}
+  return rows.slice(hi+1).map(r=>({who:(r[col.from]||'').trim(),subject:(r[col.subject]||'').trim(),dateText:col.date>=0?(r[col.date]||'').trim():'',sent:col.sent})).filter(r=>r.subject);
+}
+function csvSplit(l){const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch=='"'&&l[i+1]=='"'){cur+='"';i++}else if(ch=='"')q=false;else cur+=ch}else if(ch=='"')q=true;else if(ch==','){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
+function parseDate(s){
+  if(!s)return null;const now=new Date();let m;
+  const tm=(x)=>{const t=x.match(/(\d{1,2}):(\d{2})\s*([ap]m)?/i);if(!t)return[9,0];let h=+t[1];if(t[3]){h%=12;if(/p/i.test(t[3]))h+=12}return[h,+t[2]]};
+  if((m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/)))return new Date(+m[1],m[2]-1,+m[3],...tm(s)).getTime();
+  if((m=s.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/))){let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;let d=a,mo=b;if(a<=12&&b>12){mo=a;d=b}return new Date(y,mo-1,d,...tm(s)).getTime()}
+  if(/today/i.test(s)){const d=new Date(now);d.setHours(...tm(s),0,0);return d.getTime()}
+  if(/yesterday/i.test(s)){const d=new Date(now);d.setDate(d.getDate()-1);d.setHours(...tm(s),0,0);return d.getTime()}
+  const wd=['sun','mon','tue','wed','thu','fri','sat'].findIndex(w=>new RegExp('^'+w,'i').test(s));
+  if(wd>=0&&!/\d{4}/.test(s)){const d=new Date(now);d.setDate(d.getDate()-((d.getDay()-wd+7)%7));d.setHours(...tm(s),0,0);return d.getTime()}
+  const p=Date.parse(s);return isNaN(p)?null:p;
+}
+const cleanTitle=s=>s.replace(/\[[^\]]*\]/g,'').replace(ID_RE,'').replace(/^\s*((re|fw|fwd|aw)\s*:\s*)+/i,'').replace(/\s+/g,' ').trim()||'Support request';
+const whoKey=w=>{const e=(w.match(/[\w.+-]+@([\w-]+\.[\w.-]+)/)||[])[1];return e?e.toLowerCase():'name:'+w.toLowerCase()};
+
+$('t-import').addEventListener('click',()=>{
+  openSheet(sheetHead('Import emails')+`
+  <p class="mute small" style="margin-top:0">In Outlook, select the emails in the support@ mailbox (Inbox and Sent Items), press Ctrl+C, then paste below. Rows copied from Excel also work if they have From/To, Subject and Received columns.</p>
+  <label for="im-text">Paste emails here</label><textarea id="im-text" rows="7" placeholder="From&#9;Subject&#9;Received"></textarea>
+  <button id="im-check" style="margin-top:10px">Check emails</button><p class="small" id="dr-msg"></p><div id="im-out"></div>`,true);
+  $('im-check').onclick=checkImport;
+});
+
+let impPlan=[];
+async function checkImport(){
+  const rows=parseRows($('im-text').value);const out=$('im-out');
+  if(!rows.length){$('dr-msg').textContent='No emails found. Copy them from the Outlook message list (Ctrl+C) and paste again.';out.innerHTML='';return}
+  $('dr-msg').textContent='Checking…';
+  const [res,imp]=await Promise.all([sb.from('reserved_codes').select('code,module').is('used_at',null),sb.from('imported_emails').select('key')]);
+  if(res.error||imp.error){$('dr-msg').textContent='Could not check: '+(res.error||imp.error).message;return}
+  const reserved=Object.fromEntries(res.data.map(r=>[r.code,r.module])),done=new Set(imp.data.map(r=>r.key));
+  const byCode=Object.fromEntries(tickets.map(t=>[t.code,t])),dom=firm().domains||{},clients=firm().clients;
+  rows.forEach(r=>{r.t=parseDate(r.dateText)||Date.now()});rows.sort((a,b)=>a.t-b.t);
+  const newCodes=new Set();impPlan=[];
+  for(const r of rows){
+    const ids=[...new Set((r.subject.match(ID_RE)||[]).map(x=>x.toUpperCase()))];
+    if(!ids.length){impPlan.push({r,kind:'noid'});continue}
+    for(const code of ids){
+      const key=[r.who,r.subject,r.dateText,code].join('|').toLowerCase();
+      if(done.has(key)){impPlan.push({r,code,kind:'dup'});continue}
+      const t=byCode[code];
+      if(t)impPlan.push({r,code,key,kind:'upd',closed:!isOpen(t),title:t.title});
+      else if(reserved[code]&&!newCodes.has(code)){newCodes.add(code);impPlan.push({r,code,key,kind:'new',module:reserved[code],client:dom[whoKey(r.who)]||'',priority:'Medium',title:cleanTitle(r.subject)})}
+      else if(newCodes.has(code))impPlan.push({r,code,key,kind:'upd',pendingNew:true,title:cleanTitle(r.subject)});
+      else impPlan.push({r,code,kind:'unknown'});
+    }
+  }
+  const lab={new:['New ticket','c-ok'],upd:['Update','c-soon'],noid:['No ID: not acknowledged yet','c-breach'],dup:['Already imported','c-met'],unknown:['ID not found','c-breach']};
+  const n=k=>impPlan.filter(p=>p.kind===k).length;
+  $('dr-msg').textContent=`${rows.length} emails read: ${n('new')} new tickets, ${n('upd')} updates, ${n('noid')} without an ID, ${n('dup')} already imported, ${n('unknown')} with an unknown ID.`;
+  out.innerHTML=`<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Received</th><th>${rows[0].sent?'To':'From'}</th><th>Subject</th><th>Result</th><th>Client</th><th>Priority</th></tr></thead><tbody>${impPlan.map((p,i)=>`<tr>
+    <td class="small">${fmt(p.r.t)}</td><td class="small">${esc(p.r.who)}</td><td class="small">${esc(p.r.subject)}</td>
+    <td><span class="chip ${lab[p.kind][1]}">${lab[p.kind][0]}${p.code&&p.kind!=='noid'?' · '+esc(p.code):''}</span>${p.closed?'<div class="small" style="color:var(--red);margin-top:4px">Ticket is closed. New issue?</div>':''}</td>
+    <td>${p.kind==='new'?`<select data-cl="${i}" aria-label="Client for ${esc(p.code)}"><option value="">Choose…</option>${clients.map(c=>`<option${c===p.client?' selected':''}>${esc(c)}</option>`).join('')}</select>`:''}</td>
+    <td>${p.kind==='new'?`<select data-pr="${i}" aria-label="Priority for ${esc(p.code)}">${PRIS.map(v=>`<option${v==='Medium'?' selected':''}>${v}</option>`).join('')}</select>`:''}</td></tr>`).join('')}</tbody></table></div>
+    ${n('new')+n('upd')?`<button id="im-go" style="margin-top:14px">Import ${n('new')+n('upd')}</button>`:''}`;
+  out.querySelectorAll('[data-cl]').forEach(s=>s.onchange=()=>impPlan[s.dataset.cl].client=s.value);
+  out.querySelectorAll('[data-pr]').forEach(s=>s.onchange=()=>impPlan[s.dataset.pr].priority=s.value);
+  if($('im-go'))$('im-go').onclick=runImport;
+}
+async function runImport(){
+  const todo=impPlan.filter(p=>p.kind==='new'||p.kind==='upd');
+  if(todo.some(p=>p.kind==='new'&&!p.client)){$('dr-msg').textContent='Choose a client for every new ticket first.';return}
+  const b=$('im-go');b.disabled=true;$('dr-msg').textContent='Importing…';
+  let made=0,upd=0,errs=[];const learnt={};
+  for(const p of todo.filter(x=>x.kind==='new')){
+    const {error}=await sb.from('tickets').insert({firm_id:me.firmId,code:p.code,title:p.title,description:`Imported from email.\n${p.r.sent?'To':'From'}: ${p.r.who}\nSubject: ${p.r.subject}`,client:p.client,module:p.module,priority:p.priority,status:'New',raised_by:p.r.sent?p.r.who:p.r.who,created_at:new Date(p.r.t).toISOString()});
+    if(error){errs.push(p.code+': '+error.message);continue}
+    made++;learnt[whoKey(p.r.who)]=p.client;
+    await sb.from('imported_emails').insert({firm_id:me.firmId,key:p.key,code:p.code});
+  }
+  const {data:fresh}=await sb.from('tickets').select('id,code');const ids=Object.fromEntries((fresh||[]).map(t=>[t.code,t.id]));
+  for(const p of todo.filter(x=>x.kind==='upd')){
+    const tid=ids[p.code];if(!tid){errs.push(p.code+': ticket not found');continue}
+    const {error}=await sb.from('ticket_notes').insert({ticket_id:tid,firm_id:me.firmId,author:'Email import ('+me.name+')',body:`Email ${p.r.sent?'to':'from'} ${p.r.who}\n${p.r.subject}`,created_at:new Date(p.r.t).toISOString()});
+    if(error){errs.push(p.code+': '+error.message);continue}
+    upd++;await sb.from('imported_emails').insert({firm_id:me.firmId,key:p.key,code:p.code});
+  }
+  if(Object.keys(learnt).length&&me.role==='director'){const dom={...(firm().domains||{}),...learnt};const {error}=await sb.from('firms').update({domains:dom}).eq('id',me.firmId);if(!error)firm().domains=dom}
+  $('dr-msg').textContent=`Done: ${made} new tickets, ${upd} updates added.`+(errs.length?' Problems: '+errs.join('; '):'');
+  $('im-out').innerHTML='';$('im-text').value='';refresh();
+}
+
 $('t-new').addEventListener('click',()=>{
   openId=null;const f=firm();
   $('sheet').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><h2 id="dr-title">New ticket</h2><button class="ghost" id="dr-x">Close</button></div>
@@ -797,14 +928,14 @@ const ms=v=>v?Date.parse(v):null;
 async function loadAll(){
   if(!sb||!me||loading)return;loading=true;
   const [f,t,n]=await Promise.all([
-    sb.from('firms').select('id,name,clients,sla').eq('id',me.firmId).maybeSingle(),
+    sb.from('firms').select('id,name,clients,sla,domains').eq('id',me.firmId).maybeSingle(),
     sb.from('tickets').select('*').order('created_at').limit(5000),
     sb.from('ticket_notes').select('ticket_id,author,body,created_at').order('created_at').limit(20000)]);
   loading=false;
   const err=f.error||t.error||n.error;
   if(err){note('Could not load data: '+err.message);return}
   if(!f.data){note('Your workspace could not be found. Ask your admin to check your access.');return}
-  firms=[{id:f.data.id,name:f.data.name,clients:f.data.clients||[]}];Object.assign(SLA,f.data.sla||{});
+  firms=[{id:f.data.id,name:f.data.name,clients:f.data.clients||[],domains:f.data.domains||{}}];Object.assign(SLA,f.data.sla||{});
   const notes={};for(const r of n.data)(notes[r.ticket_id]=notes[r.ticket_id]||[]).push({t:ms(r.created_at),by:r.author,text:r.body});
   tickets=t.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,client:r.client,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,tcode:r.tcode,raisedBy:r.raised_by,created:ms(r.created_at),resolved:ms(r.resolved_at),notes:notes[r.id]||[]}));
   note('');route();

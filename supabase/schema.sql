@@ -183,3 +183,78 @@ alter publication supabase_realtime add table public.tickets, public.ticket_note
 -- ---------- ACED workspace ----------
 insert into public.firms (name, clients)
 values ('ACED Business Solutions', array['Chappal', 'Geoplex', 'Gilmor', 'Craneburg', 'Hamilton']);
+
+-- ---------------------------------------------------------------
+-- Ticket IDs handed out before acknowledgement + email import
+-- ---------------------------------------------------------------
+create table if not exists public.reserved_codes (
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  code text not null,
+  module text not null,
+  reserved_by text not null default lower(auth.jwt()->>'email'),
+  reserved_at timestamptz not null default now(),
+  used_at timestamptz,
+  primary key (firm_id, code)
+);
+alter table public.reserved_codes enable row level security;
+create policy "Staff read reserved IDs" on public.reserved_codes for select to authenticated
+  using (firm_id = public.my_firm() and public.my_role() in ('consultant','director'));
+create policy "Staff cancel reserved IDs" on public.reserved_codes for delete to authenticated
+  using (firm_id = public.my_firm() and public.my_role() in ('consultant','director') and used_at is null);
+grant select, delete on public.reserved_codes to authenticated;
+
+create table if not exists public.imported_emails (
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  key text not null,
+  code text,
+  imported_at timestamptz not null default now(),
+  primary key (firm_id, key)
+);
+alter table public.imported_emails enable row level security;
+create policy "Staff read imported emails" on public.imported_emails for select to authenticated
+  using (firm_id = public.my_firm() and public.my_role() in ('consultant','director'));
+create policy "Staff log imported emails" on public.imported_emails for insert to authenticated
+  with check (firm_id = public.my_firm() and public.my_role() in ('consultant','director'));
+grant select, insert on public.imported_emails to authenticated;
+
+alter table public.firms add column if not exists domains jsonb not null default '{}'::jsonb;
+
+create or replace function public.reserve_code(p_module text)
+returns text language plpgsql security definer set search_path = public as $$
+declare p text; n int; f uuid := public.my_firm(); c text;
+begin
+  if public.my_role() not in ('consultant','director') then raise exception 'Not allowed'; end if;
+  if p_module not in ('DEV','BASIS','FINANCE','MM','EAM','SD','PS','SFC','DATA','OCM') then raise exception 'Unknown module %', p_module; end if;
+  p := case when p_module = 'FINANCE' then 'FI' else p_module end;
+  insert into public.code_counters as cc (firm_id, prefix, last) values (f, p, 1)
+    on conflict (firm_id, prefix) do update set last = cc.last + 1 returning last into n;
+  c := p || '-' || lpad(n::text, 4, '0');
+  insert into public.reserved_codes (firm_id, code, module) values (f, c, p_module);
+  return c;
+end $$;
+revoke execute on function public.reserve_code(text) from public, anon;
+grant execute on function public.reserve_code(text) to authenticated;
+
+-- tickets_before_write (replaces the version above): keeps a reserved ID on insert
+create or replace function public.tickets_before_write()
+returns trigger language plpgsql security definer set search_path = public as $function$
+declare p text; n int;
+begin
+  if tg_op = 'INSERT' and new.code is not null and exists (
+       select 1 from public.reserved_codes r
+       where r.firm_id = new.firm_id and r.code = new.code and r.module = new.module and r.used_at is null) then
+    update public.reserved_codes set used_at = now() where firm_id = new.firm_id and code = new.code;
+  elsif tg_op = 'INSERT' or new.module is distinct from old.module then
+    p := case when new.module = 'FINANCE' then 'FI' else new.module end;
+    insert into public.code_counters as c (firm_id, prefix, last) values (new.firm_id, p, 1)
+      on conflict (firm_id, prefix) do update set last = c.last + 1 returning last into n;
+    new.code := p || '-' || lpad(n::text, 4, '0');
+  end if;
+  if new.status in ('Resolved', 'Closed') then
+    if tg_op = 'INSERT' or old.status not in ('Resolved', 'Closed') then new.resolved_at := now(); end if;
+  else
+    new.resolved_at := null;
+  end if;
+  if tg_op = 'UPDATE' then new.created_at := old.created_at; new.firm_id := old.firm_id; end if;
+  return new;
+end $function$;
