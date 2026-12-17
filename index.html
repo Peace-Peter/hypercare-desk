@@ -160,6 +160,72 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .r3,.r2,.g2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.meta{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:in .2s ease-out}@keyframes in{from{transform:translateX(30px);opacity:0}}}
+/* APP RESKIN: matches the landing page (pills, soft shadows, pastel shapes, Lato 900) */
+.app{--pe:light-dark(#fdeee4,#3a2618);--cy:light-dark(#dcf4f7,#14343a);--ye:light-dark(#fdedc9,#3a3018);--lav:light-dark(#ecebfb,#24234a);--sh:0 14px 34px light-dark(rgba(12,20,67,.08),rgba(0,0,0,.35))}
+.app h2,.drawer h2{font-weight:900;letter-spacing:-.015em}
+.app h3,.drawer h3{font-weight:900}
+.app button,.drawer button{border-radius:99px;padding:0 22px}
+.app button.ghost,.drawer button.ghost{box-shadow:0 4px 12px rgba(12,20,67,.05)}
+.app select,.app input,.app textarea,.drawer select,.drawer input,.drawer textarea,.app .msel summary{border-radius:14px}
+.app input:focus,.app select:focus,.app textarea:focus,.drawer input:focus,.drawer select:focus,.drawer textarea:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 4px light-dark(rgba(12,20,67,.08),rgba(255,255,255,.08))}
+.app .bar input,.app .bar select,.app .bar .msel summary{border-radius:99px;padding-left:18px;box-shadow:0 8px 20px light-dark(rgba(12,20,67,.05),transparent)}
+.app .card{border:0;border-radius:22px;box-shadow:var(--sh);padding:20px 22px;position:relative;overflow:hidden}
+.app .card.acc::before{content:"";position:absolute;left:10px;top:20px;bottom:20px;width:4px;border-radius:4px;background:var(--c,var(--or))}
+.app .card.acc{padding-left:30px}
+.app .big,.app .prio b{font-weight:900;letter-spacing:-.02em}
+.app .klab{display:inline-block;padding:4px 10px;border-radius:6px;font-size:10.5px;letter-spacing:.08em;background:var(--or);color:#fff}
+.app .klab.n{background:var(--navy)}.app .klab.p{background:#6c63d9}
+.app .sbox{border:0;border-radius:99px;min-width:44px;height:26px}
+.app .tile{border-radius:16px;width:48px;height:48px;box-shadow:0 10px 20px rgba(12,20,67,.18)}
+.app .tile.o{box-shadow:0 10px 20px rgba(243,132,58,.35)}
+/* sidebar */
+.app .side{gap:4px;padding:20px 14px}
+.app .brand{border:0;box-shadow:var(--sh);border-radius:18px}
+.app button.nav{border-radius:14px;padding:0 14px}
+.app button.nav.on{box-shadow:0 10px 22px rgba(12,20,67,.22)}
+.app button.mod{border-radius:12px}
+.app button.mod.on{background:var(--pe);box-shadow:inset 3px 0 0 var(--or)}
+.app .side .lbl{font-weight:900}
+.app .side .who button{border-radius:99px}
+/* dashboard header, like the landing hero */
+.app .banner.hero2{position:relative;overflow:hidden;background:var(--panel);color:var(--ink);border-radius:26px;box-shadow:var(--sh);padding:clamp(22px,3vw,34px);min-height:170px;align-items:center}
+.app .banner.hero2 h2{color:var(--ink);font-size:clamp(28px,3.6vw,42px);margin-top:12px}
+.app .banner.hero2 p.sub{color:var(--mute);font-size:15px;margin-top:8px}
+.app .banner.hero2 .lp-tag{margin-bottom:0}
+.app .banner.hero2 select{background:var(--panel);color:var(--ink);border-color:var(--rule);border-radius:99px;min-width:180px;box-shadow:0 8px 20px rgba(12,20,67,.06)}
+.app .banner.hero2>*{position:relative;z-index:1}
+.app .hb-art{position:absolute!important;inset:0;z-index:0!important;pointer-events:none}
+.app .hb-art .b1{position:absolute;right:120px;top:-70px;width:230px;height:230px;border-radius:50%;background:var(--cy)}
+.app .hb-art .b2{position:absolute;right:-20px;bottom:-30px;width:210px;height:120px;border-radius:22px;background:var(--pe)}
+.app .hb-art .lp-dots{color:var(--or);opacity:.8}
+.app .hb-art svg{position:absolute;right:280px;bottom:8px;width:150px;height:90px;fill:none;stroke:var(--ink);stroke-width:1.3;opacity:.5}
+/* section heads */
+.app .mhead{border-bottom:0;padding-bottom:0;margin-bottom:20px}
+.app .mhead h2{font-size:clamp(26px,3vw,34px);margin-top:10px}
+.app .mhead .lp-tag{margin-bottom:0}
+/* tables in a card */
+.app .tcard{background:var(--panel);border-radius:22px;box-shadow:var(--sh);padding:6px 14px 10px;overflow-x:auto}
+.app table{background:transparent}
+.app th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:14px 10px;border-bottom-color:var(--rule)}
+.app td{padding:13px 10px;border-bottom-color:light-dark(#eef0f6,#222a4c)}
+.app tbody tr:last-child td{border-bottom:0}
+.app tbody tr[data-id]:hover{background:light-dark(#f8f9fd,#161c3d)}
+.app .code{font-weight:900}
+/* chips: filled pastel pills */
+.chip{border:0;padding:3px 11px}
+.chip.c-breach{background:light-dark(#fde4e4,#3d1a1f)}.chip.c-soon{background:light-dark(#fdf0dc,#3a2a14)}.chip.c-ok{background:light-dark(#e1f5e7,#173523)}.chip.c-met{background:light-dark(#eef0f6,#1f2647)}
+.mtag{border:0;border-radius:99px;padding:2px 10px;background:light-dark(#f1f2f8,#1c2347)}
+.app select.stsel{border-radius:99px;padding:4px 12px}
+/* drawer */
+.drawer{backdrop-filter:blur(2px)}
+.sheet{border-radius:26px 0 0 26px;padding:28px 30px;box-shadow:-20px 0 50px rgba(5,10,46,.2)}
+.drawer .note{border-left:0;position:relative;padding:12px 14px 12px 22px;border-radius:14px;background:light-dark(#f8f9fd,#161c3d)}
+.drawer .note::before{content:"";position:absolute;left:9px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--or)}
+.app .out,.app #s-out{border-radius:18px;border:0;box-shadow:var(--sh);background:var(--panel)}
+.app .notice{border-radius:14px}
+/* gentle entrance */
+@media(prefers-reduced-motion:no-preference){.app section:not([hidden]) .card,.app section:not([hidden]) .tcard,.app .banner.hero2{animation:cardin .5s ease both}.app .r3 .card:nth-child(2),.app .r2 .card:nth-child(2){animation-delay:.06s}.app .r3 .card:nth-child(3){animation-delay:.12s}@keyframes cardin{from{opacity:0;translate:0 14px}}}
+@media(max-width:760px){.app .hb-art .b1{right:-80px}.app .hb-art svg,.app .hb-art .b2{display:none}.sheet{border-radius:0}}
 /* ENTRY — landing-style sign-in page (SmartList reference, in ACED navy/orange) */
 #entry{--lnavy:#0c1443;--lor:#f3843a;--lmute:#5f6680;--lpeach:#fdeee4;--lcyan:#dcf4f7;--lyel:#fdedc9;--lsoft:#f5f6fa;background:#fff;color:#0c1443;color-scheme:light}
 #entry[hidden]{display:none}
@@ -171,7 +237,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .lp-nav nav a:hover{color:#c25e17}
 .lp-pill{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 26px;border-radius:99px;background:#0c1443;color:#fff!important;border:0;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
 .lp-pill.or{background:var(--lor);color:#fff}
-.lp-tag{display:inline-block;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--lor);margin-bottom:18px}
+.lp-tag{display:inline-block;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--lor,#f3843a);margin-bottom:18px}
 .lp-tag.n{background:#0c1443}.lp-tag.p{background:#6c63d9}
 .lp-h{font-size:clamp(34px,4.8vw,54px);font-weight:900;letter-spacing:-.02em;line-height:1.08;margin:0}
 .lp-h2{font-size:clamp(28px,3.4vw,40px);font-weight:900;letter-spacing:-.015em;line-height:1.12;margin:0}
@@ -394,60 +460,60 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 
     <!-- dashboard -->
     <section id="v-dash" hidden>
-      <div class="banner night"><div><p class="eyebrow">Post-go-live support</p><h2 id="d-head">Summary stats</h2><p class="sub" id="d-sub"></p></div>
+      <div class="banner hero2"><div class="hb-art" aria-hidden="true"><div class="b1"></div><div class="b2"></div><div class="lp-dots" style="right:250px;top:22px;width:110px;height:30px"></div><svg viewBox="0 0 150 90"><path d="M2 86C30 30 80 90 104 40S140 6 148 2"/></svg></div><div><span class="lp-tag">Post-go-live support</span><h2 id="d-head">Summary stats</h2><p class="sub" id="d-sub"></p></div>
         <select id="d-period" aria-label="Reporting period"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option></select></div>
       <div class="r3">
-        <div class="card pair">
+        <div class="card pair acc" style="--c:#6c63d9">
           <div><div class="big" id="k-new">0</div><div class="cap">New tickets received</div>
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2.5" width="6" height="3" rx="1"/><path d="M8 10h1M11 10h5M8 14h1M11 14h5M8 18h1M11 18h5"/></svg></div>
           <div><div class="big" id="k-closed">0</div><div class="cap">Tickets closed</div>
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="3" stroke-linecap="round"><path d="M4 13l5 5L20 6"/></svg></div>
         </div>
-        <div class="card stat">
+        <div class="card stat acc" style="--c:#45c6d3">
           <div style="text-align:center"><div class="big" id="k-total">0</div><div class="cap">Total tickets</div></div>
           <div id="k-status"></div>
         </div>
-        <div class="card"><div class="klab">Priority breakdown · open</div>
+        <div class="card acc" style="--c:#f3843a"><div class="klab">Priority breakdown · open</div>
           <div class="prio" style="margin-top:8px" id="k-prio"></div></div>
       </div>
       <div class="r2">
-        <div class="card kp"><div><div class="tile"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div><h3>Compliance rate</h3>
+        <div class="card kp acc" style="--c:#0c1443"><div><div class="tile"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div><h3>Compliance rate</h3>
           <svg hidden viewBox="0 0 64 58" fill="none" stroke="currentColor" stroke-width="2"><rect x="18" y="2" width="28" height="15" rx="2"/><text x="32" y="13.5" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">SLA</text><path d="M32 17v6M6 38l10-10 8 3 8-4 8 4 8-3 10 10M20 44l6-6 6 4 6-4 6 6M16 28l-8 14M48 28l8 14"/></svg></div>
           <div><div class="big" id="k-comp">—</div><div class="cap" id="k-comp-sub">Resolved within SLA</div></div></div>
-        <div class="card kp"><div><div class="tile o"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div><h3>Avg resolution time</h3>
+        <div class="card kp acc" style="--c:#f3843a"><div><div class="tile o"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div><h3>Avg resolution time</h3>
           <svg hidden viewBox="0 0 64 58" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="38" cy="32" r="20"/><path d="M34 6h8M38 6v6M38 32l8-9M54 14l3-3M4 26h12M8 34h10M2 42h14"/></svg></div>
           <div><div class="big" id="k-avg">—</div><div class="cap" id="k-avg-sub">days</div></div></div>
       </div>
       <div class="card" style="margin-top:12px">
-        <h3 style="text-align:center">Support tickets trend</h3>
+        <div style="text-align:center"><span class="klab n">Trend</span></div><h3 style="text-align:center;margin-top:10px">Support tickets received and closed</h3>
         <div class="legend" style="margin-top:6px"><span><i style="background:var(--navy)"></i>Received</span><span><i style="background:var(--or)"></i>Closed</span></div>
         <div class="fig"><svg id="trend" role="img" aria-label="Tickets received and closed per day"></svg></div>
         <div class="small mute" style="text-align:center">Reporting date</div>
       </div>
       <div class="r2">
-        <div class="card"><h3>Open tickets by client</h3><div class="fig" style="height:260px"><svg id="clichart" role="img" aria-label="Open tickets by client, lowest to highest"></svg></div></div>
-        <div class="card"><h3>Open tickets by module</h3><div id="d-mod"></div></div>
+        <div class="card"><span class="klab p">By client</span><h3 style="margin-top:10px">Open tickets by client</h3><div class="fig" style="height:260px"><svg id="clichart" role="img" aria-label="Open tickets by client, lowest to highest"></svg></div></div>
+        <div class="card"><span class="klab">By module</span><h3 style="margin-top:10px">Open tickets by module</h3><div id="d-mod"></div></div>
       </div>
-      <h3 style="margin:24px 0 8px">Breached and at-risk tickets</h3>
-      <div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Module</th><th>Title</th><th>Client</th><th>Priority</th><th>Assignee</th><th class="num">Over by</th></tr></thead><tbody id="d-risk"></tbody></table></div>
+      <h3 style="margin:28px 0 12px;font-size:20px">Breached and at-risk tickets</h3>
+      <div class="tcard"><table class="stack"><thead><tr><th>ID</th><th>Module</th><th>Title</th><th>Client</th><th>Priority</th><th>Assignee</th><th class="num">Over by</th></tr></thead><tbody id="d-risk"></tbody></table></div>
     </section>
 
     <!-- tickets -->
     <section id="v-tickets" hidden>
-      <div class="mhead"><div><h2 id="t-head">Support queue</h2><div class="small mute" id="t-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="t-import">Import emails</button><button class="ghost" id="t-nextid">Get next ID</button><button id="t-new">New ticket</button></div></div>
+      <div class="mhead"><div><span class="lp-tag p">Tickets</span><h2 id="t-head">Support queue</h2><div class="small mute" id="t-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="t-import">Import emails</button><button class="ghost" id="t-nextid">Get next ID</button><button id="t-new">New ticket</button></div></div>
       <div class="bar">
         <input id="q" type="search" placeholder="Search title, ID, T-code" aria-label="Search">
         <select id="f-client" aria-label="Client"></select>
         <details class="msel" id="f-status"><summary id="f-status-sum">All statuses</summary><div class="msel-list" id="f-status-list"></div></details>
         <select id="f-sla" aria-label="SLA"><option value="">All SLA states</option><option value="breach">Breached</option><option value="soon">Due soon</option><option value="ok">On track</option></select>
       </div>
-      <div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Module</th><th>Title</th><th>Client</th><th>Priority</th><th>Status</th><th>Assignee</th><th class="num">Age</th><th>SLA</th></tr></thead><tbody id="t-body"></tbody></table></div>
+      <div class="tcard"><table class="stack"><thead><tr><th>ID</th><th>Module</th><th>Title</th><th>Client</th><th>Priority</th><th>Status</th><th>Assignee</th><th class="num">Age</th><th>SLA</th></tr></thead><tbody id="t-body"></tbody></table></div>
       <div class="empty" id="t-empty" hidden>No tickets match. Clear the filters or log a new ticket.</div>
     </section>
 
     <!-- summary -->
     <section id="v-sum" hidden style="max-width:860px">
-      <div class="mhead"><h2>Report</h2></div>
+      <div class="mhead"><div><span class="lp-tag n">Report</span><h2>Status update</h2></div></div>
       <p class="mute" style="margin:0">Drafts the twice-weekly status update from the tickets in this workspace (and the module selected in the sidebar). Edit it, then copy it into your email or deck.</p>
       <div class="bar" style="margin-top:14px">
         <select id="s-period" aria-label="Period"><option value="3.5">Since last update (3.5 days)</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select>
@@ -459,7 +525,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 
     <!-- client portal -->
     <section id="v-portal" hidden>
-      <div class="mhead"><h2 id="p-head">Your requests</h2></div>
+      <div class="mhead"><div><span class="lp-tag">Support</span><h2 id="p-head">Your requests</h2></div></div>
       <div class="g2" style="align-items:start">
         <form class="card" id="p-form">
           <h3>Raise a support request</h3>
