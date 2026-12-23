@@ -258,3 +258,74 @@ begin
   if tg_op = 'UPDATE' then new.created_at := old.created_at; new.firm_id := old.firm_id; end if;
   return new;
 end $function$;
+
+-- ---------------------------------------------------------------
+-- Implementation activities (IDs like FI-IMP-0001)
+-- ---------------------------------------------------------------
+create table if not exists public.activities (
+  id uuid primary key default gen_random_uuid(),
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  code text,
+  title text not null,
+  description text,
+  project text not null,
+  module text not null check (module in ('DEV','BASIS','FINANCE','MM','EAM','SD','PS','SFC','DATA','OCM')),
+  priority text not null default 'Medium' check (priority in ('High','Medium','Low')),
+  status text not null default 'Not started' check (status in ('Not started','In progress','Blocked','Completed')),
+  assignee text,
+  blocker text,
+  created_at timestamptz not null default now(),
+  completed_at timestamptz,
+  unique (firm_id, code)
+);
+create table if not exists public.activity_notes (
+  id uuid primary key default gen_random_uuid(),
+  activity_id uuid not null references public.activities(id) on delete cascade,
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  author text,
+  author_email text,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists activity_notes_activity on public.activity_notes(activity_id);
+
+create or replace function public.activities_before_write()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare p text; n int;
+begin
+  if tg_op = 'INSERT' or new.module is distinct from old.module then
+    p := (case when new.module = 'FINANCE' then 'FI' else new.module end) || '-IMP';
+    insert into public.code_counters as c (firm_id, prefix, last) values (new.firm_id, p, 1)
+      on conflict (firm_id, prefix) do update set last = c.last + 1 returning last into n;
+    new.code := p || '-' || lpad(n::text, 4, '0');
+  end if;
+  if new.status = 'Completed' then
+    if tg_op = 'INSERT' or old.status <> 'Completed' then new.completed_at := now(); end if;
+  else
+    new.completed_at := null;
+  end if;
+  if tg_op = 'UPDATE' then new.created_at := old.created_at; new.firm_id := old.firm_id; end if;
+  return new;
+end $$;
+revoke execute on function public.activities_before_write() from public, anon, authenticated;
+create trigger activities_before_write before insert or update on public.activities
+  for each row execute function public.activities_before_write();
+
+alter table public.activities enable row level security;
+alter table public.activity_notes enable row level security;
+create policy "Staff and viewers read activities" on public.activities for select to authenticated
+  using (firm_id = public.my_firm() and public.my_role() in ('consultant','director','viewer'));
+create policy "Staff add activities" on public.activities for insert to authenticated
+  with check (firm_id = public.my_firm() and public.my_role() in ('consultant','director'));
+create policy "Staff update activities" on public.activities for update to authenticated
+  using (firm_id = public.my_firm() and public.my_role() in ('consultant','director'))
+  with check (firm_id = public.my_firm());
+create policy "Read activity notes" on public.activity_notes for select to authenticated
+  using (activity_id in (select id from public.activities));
+create policy "Staff post activity notes" on public.activity_notes for insert to authenticated
+  with check (firm_id = public.my_firm() and public.my_role() in ('consultant','director')
+    and activity_id in (select id from public.activities)
+    and author_email = lower(auth.jwt()->>'email'));
+grant select, insert, update on public.activities to authenticated;
+grant select, insert on public.activity_notes to authenticated;
+alter publication supabase_realtime add table public.activities, public.activity_notes;

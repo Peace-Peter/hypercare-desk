@@ -223,6 +223,10 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .drawer .note::before{content:"";position:absolute;left:9px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--or)}
 .app .out,.app #s-out{border-radius:18px;border:0;box-shadow:var(--sh);background:var(--panel)}
 .app .notice{border-radius:14px}
+.app .rtog{display:flex;align-items:center;gap:10px;margin:0;font-weight:700;font-size:14px;min-height:44px;flex:0 0 auto!important}
+.app #r-body td:nth-child(4),.app #i-body td:nth-child(3){min-width:200px}
+.app #r-body td:nth-child(9){min-width:220px}
+.app .rtog input{width:18px;height:18px;min-height:0;accent-color:var(--navy)}
 /* gentle entrance */
 @media(prefers-reduced-motion:no-preference){.app section:not([hidden]) .card,.app section:not([hidden]) .tcard,.app .banner.hero2{animation:cardin .5s ease both}.app .r3 .card:nth-child(2),.app .r2 .card:nth-child(2){animation-delay:.06s}.app .r3 .card:nth-child(3){animation-delay:.12s}@keyframes cardin{from{opacity:0;translate:0 14px}}}
 @media(max-width:760px){.app .hb-art .b1{right:-80px}.app .hb-art svg,.app .hb-art .b2{display:none}.sheet{border-radius:0}}
@@ -511,16 +515,39 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
       <div class="empty" id="t-empty" hidden>No tickets match. Clear the filters or log a new ticket.</div>
     </section>
 
+    <!-- implementation -->
+    <section id="v-impl" hidden>
+      <div class="mhead"><div><span class="lp-tag" style="background:#0f9fae">Implementation</span><h2 id="i-head">Implementation activities</h2><div class="small mute" id="i-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button id="i-new">New activity</button></div></div>
+      <div class="bar">
+        <input id="i-q" type="search" placeholder="Search activity, ID, blocker" aria-label="Search activities">
+        <select id="i-proj" aria-label="Project or client"></select>
+        <select id="i-st" aria-label="Status"><option value="open">Ongoing (not completed)</option><option value="">All statuses</option><option>Not started</option><option>In progress</option><option>Blocked</option><option>Completed</option></select>
+      </div>
+      <div class="tcard"><table class="stack"><thead><tr><th>ID</th><th>Module</th><th>Activity</th><th>Project / client</th><th>Priority</th><th>Status</th><th>Assignee</th><th class="num">Age</th><th>Blocker</th></tr></thead><tbody id="i-body"></tbody></table></div>
+      <div class="empty" id="i-empty" hidden>No activities match. Clear the filters or add a new activity.</div>
+    </section>
+
     <!-- summary -->
-    <section id="v-sum" hidden style="max-width:860px">
-      <div class="mhead"><div><span class="lp-tag n">Report</span><h2>Status update</h2></div></div>
-      <p class="mute" style="margin:0">Drafts the twice-weekly status update from the tickets in this workspace (and the module selected in the sidebar). Edit it, then copy it into your email or deck.</p>
+    <section id="v-sum" hidden>
+      <div class="mhead"><div><span class="lp-tag n">Report</span><h2 id="r-head">Status report</h2><div class="small mute" id="r-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="r-copy">Copy table</button></div></div>
+      <div class="bar">
+        <input id="r-q" type="search" placeholder="Search title, ID, assignee" aria-label="Search report">
+        <select id="r-type" aria-label="Type"><option value="">Support and implementation</option><option value="Support">Support only</option><option value="Implementation">Implementation only</option></select>
+        <select id="r-who" aria-label="Assignee"></select>
+        <label class="rtog"><input type="checkbox" id="r-all"> Include closed and completed</label>
+      </div>
+      <div class="tcard"><table class="stack"><thead><tr><th>Type</th><th>ID</th><th>Module</th><th>Title</th><th>Client / project</th><th>Status</th><th>Assignee</th><th class="num">Age</th><th>Latest update / blocker</th></tr></thead><tbody id="r-body"></tbody></table></div>
+      <div class="empty" id="r-empty" hidden>Nothing to report for this filter.</div>
+      <div style="max-width:860px;margin-top:34px">
+      <h3 style="font-size:20px">Written summary</h3>
+      <p class="mute" style="margin:6px 0 0">Drafts a text update from the same data. Edit it, then copy it into your email or deck.</p>
       <div class="bar" style="margin-top:14px">
         <select id="s-period" aria-label="Period"><option value="3.5">Since last update (3.5 days)</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option></select>
         <button id="s-gen">Draft update</button><button class="ghost" id="s-copy" disabled>Copy</button>
       </div>
       <p class="small mute" id="s-state"></p>
       <textarea id="s-out" class="out" style="min-height:380px" placeholder="Your draft will appear here." aria-label="Draft update"></textarea>
+      </div>
     </section>
 
     <!-- client portal -->
@@ -562,7 +589,7 @@ DATA:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-
 OCM:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16.5 4.2a3.5 3.5 0 0 1 0 6.6M21.5 20c0-2.8-1.6-4.9-4-5.7"/>'};
 const NICO={dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
 tickets:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M15 6v12" stroke-dasharray="2 2.5"/>',
-sum:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',portal:'<path d="M4 4h16v12H8l-4 4z"/>'};
+impl:'<path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".55"/>',sum:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',portal:'<path d="M4 4h16v12H8l-4 4z"/>'};
 const svgi=(p,c)=>`<svg class="mi" viewBox="0 0 24 24" aria-hidden="true"${c?` style="--dot:${c}"`:''}>${p}</svg>`;
 const LEGACY={FI:'FINANCE',CO:'FINANCE',Fiori:'DEV',PP:'SFC',Basis:'BASIS',PM:'EAM',HCM:'OCM'};
 const PRIS=['High','Medium','Low'],PLEG={P1:'High',P2:'High',P3:'Medium',P4:'Low'};
@@ -641,11 +668,11 @@ $('chpass').addEventListener('click',()=>{
     m.textContent=error?'Not changed: '+error.message:'Password changed. Use it next time you sign in.';if(!error)$('pw-form').reset()};
 });
 $('signout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();signedOut()});
-function signedOut(){me=null;firms=[];tickets=[];if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
+function signedOut(){me=null;firms=[];tickets=[];acts=[];if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
 
 /* shell */
-const VIEWS={dash:['v-dash','Dashboard'],tickets:['v-tickets','Tickets'],sum:['v-sum','Report'],portal:['v-portal','My requests']};
-const allowed=()=>me.role==='client'?['portal']:['dash','tickets','sum'];
+const VIEWS={dash:['v-dash','Dashboard'],tickets:['v-tickets','Tickets'],impl:['v-impl','Implementation'],sum:['v-sum','Report'],portal:['v-portal','My requests']};
+const allowed=()=>me.role==='client'?['portal']:['dash','tickets','impl','sum'];
 let view='dash';
 function route(){
   const ok=me&&firm();$('entry').hidden=!!ok;$('app').hidden=!ok;
@@ -653,7 +680,7 @@ function route(){
   const al=allowed();view=location.hash.slice(1);if(!al.includes(view))view=al[0];
   for(const k in VIEWS)$(VIEWS[k][0]).hidden=k!==view;
   const f=firm();
-  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];$('t-new').hidden=$('t-import').hidden=$('t-nextid').hidden=!canEdit();$('chpass').hidden=me.role==='viewer';
+  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];$('t-new').hidden=$('t-import').hidden=$('t-nextid').hidden=$('i-new').hidden=!canEdit();$('chpass').hidden=me.role==='viewer';
   $('navs').innerHTML=al.map(k=>`<button class="nav${k===view?' on':''}" data-v="${k}">${svgi(NICO[k])}${VIEWS[k][1]}</button>`).join('');
   const showMods=me.role!=='client';$('modlbl').hidden=!showMods;
   $('mods').innerHTML=showMods?`<button class="mod all${mod?'':' on'}" data-m="">${svgi(MICO.ALL,'var(--or)')}All modules</button>`+modList().map(m=>`<button class="mod${m===mod?' on':''}" data-m="${esc(m)}">${svgi(MICO[m]||MICO.ALL,mcol(m))}${esc(m)}</button>`).join(''):'';
@@ -667,8 +694,8 @@ function render(){
   if(!me||!firm())return;
   const f=firm();
   opts($('f-client'),f.clients,'All clients');opts($('p-module'),modList());
-  renderDash();renderTickets();renderPortal();
-  if(openId)openTicket(openId);
+  renderDash();renderTickets();renderImpl();renderReport();renderPortal();
+  if(openId)openTicket(openId);else if(openAid&&$('drawer').classList.contains('open'))openAct(openAid);
 }
 
 /* dashboard */
@@ -763,12 +790,12 @@ function bindRows(id){$(id).addEventListener('click',e=>{if(e.target.closest('se
 bindRows('t-body');bindRows('d-risk');bindRows('p-list');
 
 /* drawer */
-function closeDrawer(){$('drawer').classList.remove('open');$('sheet').classList.remove('wide');openId=null}
+function closeDrawer(){$('drawer').classList.remove('open');$('sheet').classList.remove('wide');openId=null;openAid=null}
 $('drawer').addEventListener('click',e=>{if(e.target.id==='drawer')closeDrawer()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 function openTicket(id){
   const t=tickets.find(x=>x.id===id);if(!t)return closeDrawer();
-  openId=id;const s=sla(t),staff=canEdit(),due=t.created+(SLA[t.priority]||72)*H;
+  openId=id;openAid=null;const s=sla(t),staff=canEdit(),due=t.created+(SLA[t.priority]||72)*H;
   $('sheet').innerHTML=`
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><span class="code mute">${esc(t.code)} · ${esc(t.client)}</span><h2 id="dr-title" style="margin-top:6px">${esc(t.title)}</h2></div><button class="ghost" id="dr-x">Close</button></div>
     <div class="meta"><div><span class="mute">Module</span> ${mtag(t.module)}${t.tcode?' · '+esc(t.tcode):''}</div><div><span class="mute">Priority</span> <span class="p-${esc(t.priority)}">${esc(t.priority)}</span></div>
@@ -952,6 +979,111 @@ async function create(d){
   refresh();return true;
 }
 
+/* ---- implementation activities ---- */
+const ISTAT=['Not started','In progress','Blocked','Completed'];
+let acts=[],openAid=null;
+const ascope=()=>acts.filter(a=>a.firmId===me?.firmId&&(!mod||a.module===mod));
+const aOpen=a=>a.status!=='Completed';
+const projects=()=>[...new Set([...firm().clients,...acts.map(a=>a.project)].filter(Boolean))].sort();
+const stChip=s=>{const k={'Blocked':'c-breach','Not started':'c-soon','New':'c-soon','In progress':'c-ok','Awaiting client':'c-soon','Completed':'c-met','Resolved':'c-met','Closed':'c-met'}[s]||'c-met';return `<span class="chip ${k}">${esc(s)}</span>`};
+for(const k of['i-q','i-proj','i-st'])$(k).addEventListener('input',()=>renderImpl());
+function renderImpl(){
+  if(me.role==='client')return;
+  const q=$('i-q').value.toLowerCase(),p=$('i-proj').value,st=$('i-st').value,all=ascope(),rank={High:0,Medium:1,Low:2},sr={'Blocked':0,'In progress':1,'Not started':2,'Completed':3};
+  opts($('i-proj'),projects(),'All projects / clients');
+  const list=all.filter(a=>(!p||a.project===p)&&(!st||(st==='open'?aOpen(a):a.status===st))&&(!q||[a.code,a.title,a.desc,a.blocker,a.assignee].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(sr[a.status]-sr[b.status])||(rank[a.priority]-rank[b.priority])||(a.created-b.created));
+  $('i-head').textContent='Implementation activities'+(mod?' · '+mod:'');
+  $('i-body').innerHTML=list.map(a=>`<tr tabindex="0" data-aid="${esc(a.id)}"><td class="code">${esc(a.code)}</td><td>${mtag(a.module)}</td><td>${esc(a.title)}</td><td>${esc(a.project)}</td><td class="p-${esc(a.priority)}">${esc(a.priority)}</td><td>${canEdit()?`<select class="stsel" data-ast="${esc(a.id)}" aria-label="Status of ${esc(a.code)}">${ISTAT.map(v=>`<option${v===a.status?' selected':''}>${v}</option>`).join('')}</select>`:stChip(a.status)}</td><td>${esc(a.assignee||'Unassigned')}</td><td class="num">${dur(Date.now()-a.created)}</td><td class="small"${a.status==='Blocked'?' style="color:var(--red)"':''}>${esc(a.blocker||'')}</td></tr>`).join('');
+  $('i-empty').hidden=!!list.length;
+  $('i-count').textContent=`${list.length} shown · ${all.filter(aOpen).length} ongoing · ${all.filter(a=>a.status==='Blocked').length} blocked`;
+}
+$('i-body').addEventListener('change',e=>{const s=e.target.closest('[data-ast]');if(!s)return;const a=acts.find(x=>x.id===s.dataset.ast);if(a)saveAct(a,{status:s.value})});
+function bindActRows(id){$(id).addEventListener('click',e=>{if(e.target.closest('select,input,button'))return;const tr=e.target.closest('tr[data-aid]');if(tr)openAct(tr.dataset.aid)});$(id).addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-aid]');if(tr&&e.key==='Enter')openAct(tr.dataset.aid)})}
+bindActRows('i-body');
+async function saveAct(a,ch,ok){
+  const {data,error}=await sb.from('activities').update(ch).eq('id',a.id).select('code').maybeSingle();
+  if(error){fail('Not saved: '+error.message);refresh();return null}
+  const m=$('dr-msg');if(ok&&m)m.textContent=ok;refresh();return data||{};
+}
+async function addActNote(a,text){
+  const {error}=await sb.from('activity_notes').insert({activity_id:a.id,firm_id:me.firmId,author:me.name,author_email:me.email,body:text});
+  if(error){fail('Update not posted: '+error.message);return false}refresh();return true;
+}
+const projList=()=>`<datalist id="proj-list">${projects().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
+function openAct(id){
+  const a=acts.find(x=>x.id===id);if(!a)return closeDrawer();
+  openId=null;openAid=id;const staff=canEdit();$('sheet').classList.remove('wide');
+  $('sheet').innerHTML=`
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><span class="code mute">${esc(a.code)} · ${esc(a.project)}</span><h2 id="dr-title" style="margin-top:6px">${esc(a.title)}</h2></div><button class="ghost" id="dr-x">Close</button></div>
+    <div class="meta"><div><span class="mute">Module</span> ${mtag(a.module)}</div><div><span class="mute">Priority</span> <span class="p-${esc(a.priority)}">${esc(a.priority)}</span></div>
+    <div><span class="mute">Added</span> ${fmt(a.created)}</div><div><span class="mute">Status</span> ${stChip(a.status)}</div></div>
+    ${a.blocker?`<div class="notice" style="background:light-dark(#fde4e4,#3d1a1f)"><b>Blocker:</b> ${esc(a.blocker)}</div>`:''}
+    <p style="white-space:pre-wrap">${esc(a.desc||'No details given.')}</p>
+    ${staff?`<label for="da-title">Activity</label><input id="da-title" value="${esc(a.title)}">
+    <div class="g2"><div><label for="da-proj">Project / client</label><input id="da-proj" list="proj-list" value="${esc(a.project)}">${projList()}</div>
+    <div><label for="da-status">Status</label><select id="da-status">${ISTAT.map(v=>`<option${v===a.status?' selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label for="da-assignee">Assignee</label><input id="da-assignee" value="${esc(a.assignee||'')}"></div>
+    <div><label for="da-pri">Priority</label><select id="da-pri">${PRIS.map(v=>`<option${v===a.priority?' selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label for="da-mod">Module</label><select id="da-mod">${modList().map(v=>`<option${v===a.module?' selected':''}>${esc(v)}</option>`).join('')}</select></div></div>
+    <label for="da-blocker">Blocker</label><textarea id="da-blocker" style="min-height:70px" placeholder="What is stopping this? Leave empty if nothing.">${esc(a.blocker||'')}</textarea>
+    <label for="da-desc">Details</label><textarea id="da-desc" style="min-height:80px">${esc(a.desc||'')}</textarea>
+    <button id="da-save" style="margin-top:14px">Save changes</button>`:''}
+    <h3 style="margin-top:26px">Updates</h3>
+    <div>${a.notes.map(n=>`<div class="note"><div class="small mute">${esc(n.by)} · ${fmt(n.t)}</div>${esc(n.text)}</div>`).join('')||'<p class="mute small">No updates yet.</p>'}</div>
+    ${staff?`<label for="da-note">Add an update</label><textarea id="da-note"></textarea><button class="ghost" id="da-addnote" style="margin-top:10px">Post update</button>`:''}<p class="small mute" id="dr-msg"></p>`;
+  $('drawer').classList.add('open');$('dr-x').onclick=closeDrawer;
+  if(!staff)return;
+  $('da-save').onclick=async()=>{const title=$('da-title').value.trim(),project=$('da-proj').value.trim();if(!title||!project){$('dr-msg').textContent='Activity and project / client are required.';return}
+    const ch={title,project,status:$('da-status').value,assignee:$('da-assignee').value.trim()||null,priority:$('da-pri').value,module:$('da-mod').value,blocker:$('da-blocker').value.trim()||null,description:$('da-desc').value.trim()||null};
+    const oldCode=a.code,oldMod=a.module,row=await saveAct(a,ch,'Saved.');
+    if(row&&ch.module!==oldMod)await addActNote(a,`Moved from ${oldMod} to ${ch.module}. ID changed from ${oldCode} to ${row.code}.`)};
+  $('da-addnote').onclick=async()=>{const t=$('da-note').value.trim();if(!t)return;if(await addActNote(a,t)){$('da-note').value='';$('dr-msg').textContent='Update posted.'}};
+}
+$('i-new').addEventListener('click',()=>{
+  openId=null;openAid=null;$('sheet').classList.remove('wide');
+  $('sheet').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><h2 id="dr-title">New activity</h2><button class="ghost" id="dr-x">Close</button></div>
+  <form id="na-form"><label for="na-title">Activity</label><input id="na-title" required placeholder="e.g. Configure asset classes for go-live">
+  <div class="g2"><div><label for="na-proj">Project / client</label><input id="na-proj" list="proj-list" required placeholder="e.g. Dumez">${projList()}</div>
+  <div><label for="na-module">Module</label><select id="na-module">${modList().map(m=>`<option${m===mod?' selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div><label for="na-pri">Priority</label><select id="na-pri"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+  <div><label for="na-status">Status</label><select id="na-status">${ISTAT.map(v=>`<option${v==='In progress'?' selected':''}>${v}</option>`).join('')}</select></div></div>
+  <label for="na-assignee">Assignee</label><input id="na-assignee" value="${esc(me.name)}">
+  <label for="na-blocker">Blocker</label><textarea id="na-blocker" style="min-height:70px" placeholder="Leave empty if nothing is stopping it."></textarea>
+  <label for="na-desc">Details</label><textarea id="na-desc"></textarea>
+  <button style="margin-top:14px">Add activity</button><p class="small mute" id="dr-msg"></p></form>`;
+  $('drawer').classList.add('open');$('dr-x').onclick=closeDrawer;$('na-title').focus();
+  $('na-form').onsubmit=async e=>{e.preventDefault();
+    const {error}=await sb.from('activities').insert({firm_id:me.firmId,title:$('na-title').value.trim(),project:$('na-proj').value.trim(),module:$('na-module').value,priority:$('na-pri').value,status:$('na-status').value,assignee:$('na-assignee').value.trim()||null,blocker:$('na-blocker').value.trim()||null,description:$('na-desc').value.trim()||null});
+    if(error){$('dr-msg').textContent='Not saved: '+error.message;return}refresh();closeDrawer()};
+});
+
+/* ---- combined report ---- */
+for(const k of['r-q','r-type','r-who','r-all'])$(k).addEventListener('input',()=>renderReport());
+let repRows=[];
+function renderReport(){
+  if(me.role==='client')return;
+  const incl=$('r-all').checked,ty=$('r-type').value,q=$('r-q').value.toLowerCase(),who=$('r-who').value;
+  const last=x=>x.notes&&x.notes.length?x.notes[x.notes.length-1].text:'';
+  const rows=[...scope().map(t=>({type:'Support',id:t.id,code:t.code,module:t.module,title:t.title,client:t.client,status:t.status,assignee:t.assignee||'',created:t.created,latest:last(t),blocked:false,open:isOpen(t)})),
+    ...ascope().map(a=>({type:'Implementation',aid:a.id,code:a.code,module:a.module,title:a.title,client:a.project,status:a.status,assignee:a.assignee||'',created:a.created,latest:a.blocker?'Blocker: '+a.blocker:last(a),blocked:a.status==='Blocked',open:aOpen(a)}))];
+  opts($('r-who'),[...new Set(rows.filter(r=>incl||r.open).map(r=>r.assignee||'Unassigned'))].sort(),'All assignees');
+  const mo=Object.fromEntries(modList().map((m,i)=>[m,i])),sr={'Blocked':0,'Not started':1,'New':1,'In progress':2,'Awaiting client':3,'Resolved':4,'Completed':5,'Closed':5};
+  repRows=rows.filter(r=>(incl||r.open)&&(!ty||r.type===ty)&&(!who||(r.assignee||'Unassigned')===who)&&(!q||[r.code,r.title,r.client,r.assignee,r.latest].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(mo[a.module]-mo[b.module])||(sr[a.status]-sr[b.status])||(a.created-b.created));
+  $('r-head').textContent='Status report'+(mod?' · '+mod:'');
+  $('r-body').innerHTML=repRows.map(r=>`<tr tabindex="0" ${r.aid?`data-aid="${esc(r.aid)}"`:`data-id="${esc(r.id)}"`}><td><span class="chip ${r.type==='Support'?'c-met':'c-ok'}" style="${r.type==='Support'?'':'background:light-dark(#dcf4f7,#14343a);color:light-dark(#0b7480,#7fd6df)'}">${r.type}</span></td><td class="code">${esc(r.code)}</td><td>${mtag(r.module)}</td><td>${esc(r.title)}</td><td>${esc(r.client)}</td><td>${stChip(r.status)}</td><td>${esc(r.assignee||'Unassigned')}</td><td class="num">${dur(Date.now()-r.created)}</td><td class="small"${r.blocked?' style="color:var(--red)"':''}>${esc(r.latest.length>160?r.latest.slice(0,157)+'…':r.latest)}</td></tr>`).join('');
+  $('r-empty').hidden=!!repRows.length;
+  const ns=repRows.filter(r=>r.type==='Support').length;
+  $('r-count').textContent=`${ns} support ticket${ns===1?'':'s'} · ${repRows.length-ns} implementation activit${repRows.length-ns===1?'y':'ies'}${incl?'':' · ongoing only'}`;
+}
+bindRows('r-body');bindActRows('r-body');
+$('r-copy').addEventListener('click',()=>{
+  const head=['Type','ID','Module','Title','Client / project','Status','Assignee','Age','Latest update / blocker'];
+  const lines=[head,...repRows.map(r=>[r.type,r.code,r.module,r.title,r.client,r.status,r.assignee||'Unassigned',dur(Date.now()-r.created),r.latest.replace(/\s+/g,' ')])].map(l=>l.join('\t'));
+  copyText(lines.join('\n'),$('r-copy'));
+});
+
 /* portal */
 $('p-form').addEventListener('submit',async e=>{e.preventDefault();
   const r=await create({title:$('p-title').value.trim(),client:me.client,module:$('p-module').value,priority:$('p-pri').value,desc:$('p-desc').value.trim(),status:'New',assignee:'',tcode:'',raisedBy:me.name});
@@ -970,6 +1102,8 @@ function fallbackSummary(days){
   L.push('Numbers',`- Open: ${s.open.length}`,`- Closed this period: ${s.resP.length}`,`- SLA compliance: ${s.comp==null?'n/a':s.comp+'%'}`,`- Average resolution time: ${s.avg==null?'n/a':(s.avg/D).toFixed(1)+' days'}`,'');
   L.push('Breaches and risks',...(s.br.length?s.br.map(t=>`- ${t.code} ${t.client} (${t.module}, ${t.priority}): ${t.title}. ${dur(sla(t).over)} over. Owner: ${t.assignee||'unassigned'}`):['- None']),'');
   const cl={};s.open.forEach(t=>cl[t.client]=(cl[t.client]||0)+1);
+  const ia=ascope().filter(aOpen);
+  L.push('Implementation',...(ia.length?ia.map(a=>`- ${a.code} ${a.project} (${a.module}): ${a.title}. ${a.status}${a.blocker?'. Blocker: '+a.blocker:''}. Owner: ${a.assignee||'unassigned'}`):['- No ongoing activities']),'');
   L.push('Open by client',...Object.entries(cl).map(([c,n])=>`- ${c}: ${n}`),'','Next actions','- Clear breached tickets first, starting with High priority.','- Chase clients on tickets awaiting their input.');
   return L.join('\n');
 }
@@ -993,17 +1127,22 @@ let chan=null,rt=null,loading=false;
 const ms=v=>v?Date.parse(v):null;
 async function loadAll(){
   if(!sb||!me||loading)return;loading=true;
-  const [f,t,n]=await Promise.all([
+  const isStaff=me.role!=='client';
+  const [f,t,n,ac,an]=await Promise.all([
     sb.from('firms').select('id,name,clients,sla,domains').eq('id',me.firmId).maybeSingle(),
     sb.from('tickets').select('*').order('created_at').limit(5000),
-    sb.from('ticket_notes').select('ticket_id,author,body,created_at').order('created_at').limit(20000)]);
+    sb.from('ticket_notes').select('ticket_id,author,body,created_at').order('created_at').limit(20000),
+    isStaff?sb.from('activities').select('*').order('created_at').limit(5000):{data:[]},
+    isStaff?sb.from('activity_notes').select('activity_id,author,body,created_at').order('created_at').limit(20000):{data:[]}]);
   loading=false;
-  const err=f.error||t.error||n.error;
+  const err=f.error||t.error||n.error||ac.error||an.error;
   if(err){note('Could not load data: '+err.message);return}
   if(!f.data){note('Your workspace could not be found. Ask your admin to check your access.');return}
   firms=[{id:f.data.id,name:f.data.name,clients:f.data.clients||[],domains:f.data.domains||{}}];Object.assign(SLA,f.data.sla||{});
   const notes={};for(const r of n.data)(notes[r.ticket_id]=notes[r.ticket_id]||[]).push({t:ms(r.created_at),by:r.author,text:r.body});
   tickets=t.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,client:r.client,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,tcode:r.tcode,raisedBy:r.raised_by,created:ms(r.created_at),resolved:ms(r.resolved_at),notes:notes[r.id]||[]}));
+  const anotes={};for(const r of an.data)(anotes[r.activity_id]=anotes[r.activity_id]||[]).push({t:ms(r.created_at),by:r.author,text:r.body});
+  acts=ac.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,project:r.project,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,blocker:r.blocker,created:ms(r.created_at),completed:ms(r.completed_at),notes:anotes[r.id]||[]}));
   note('');route();
 }
 function refresh(){clearTimeout(rt);rt=setTimeout(loadAll,300)}
@@ -1014,7 +1153,7 @@ async function signedIn(session){
   me={email,firmId:data.firm_id,role:data.role,client:data.client||'',name:data.name||email};
   if(!location.hash)location.hash=me.role==='client'?'portal':'dash';
   await loadAll();
-  if(!chan)chan=sb.channel('hd-live').on('postgres_changes',{event:'*',schema:'public',table:'tickets'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'ticket_notes'},refresh).subscribe();
+  if(!chan)chan=sb.channel('hd-live').on('postgres_changes',{event:'*',schema:'public',table:'tickets'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'ticket_notes'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'activities'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'activity_notes'},refresh).subscribe();
 }
 route();
 {const p=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));if(p.get('error_description')){msg($('s-msg'),'That sign-in link did not work ('+p.get('error_description').replace(/\+/g,' ')+'). Send a new one and use the latest email.');history.replaceState(null,'',location.pathname)}}
