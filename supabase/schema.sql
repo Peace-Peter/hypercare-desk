@@ -329,3 +329,72 @@ create policy "Staff post activity notes" on public.activity_notes for insert to
 grant select, insert, update on public.activities to authenticated;
 grant select, insert on public.activity_notes to authenticated;
 alter publication supabase_realtime add table public.activities, public.activity_notes;
+
+-- ---------------------------------------------------------------
+-- Excel import: keep IDs and dates that come from the Excel sheets
+-- (replaces the trigger functions above)
+-- ---------------------------------------------------------------
+create or replace function public.bump_counter(f uuid, c text)
+returns void language plpgsql security definer set search_path = public as $$
+declare p text; n int;
+begin
+  if c !~ '-[0-9]+$' then return; end if;
+  p := regexp_replace(c, '-[0-9]+$', '');
+  n := (regexp_match(c, '-([0-9]+)$'))[1]::int;
+  insert into public.code_counters as cc (firm_id, prefix, last) values (f, p, n)
+    on conflict (firm_id, prefix) do update set last = greatest(cc.last, excluded.last);
+end $$;
+revoke execute on function public.bump_counter(uuid, text) from public, anon, authenticated;
+
+create or replace function public.tickets_before_write()
+returns trigger language plpgsql security definer set search_path = public as $function$
+declare p text; n int;
+begin
+  if tg_op = 'INSERT' and new.code is not null then
+    new.code := upper(trim(new.code));
+    update public.reserved_codes set used_at = now() where firm_id = new.firm_id and code = new.code and used_at is null;
+    perform public.bump_counter(new.firm_id, new.code);
+  elsif tg_op = 'INSERT' or (new.module is distinct from old.module and new.code is not distinct from old.code) then
+    p := case when new.module = 'FINANCE' then 'FI' else new.module end;
+    insert into public.code_counters as c (firm_id, prefix, last) values (new.firm_id, p, 1)
+      on conflict (firm_id, prefix) do update set last = c.last + 1 returning last into n;
+    new.code := p || '-' || lpad(n::text, 4, '0');
+  end if;
+  if new.status in ('Resolved', 'Closed') then
+    if tg_op = 'INSERT' then new.resolved_at := coalesce(new.resolved_at, now());
+    elsif old.status not in ('Resolved', 'Closed') then
+      new.resolved_at := case when new.resolved_at is distinct from old.resolved_at and new.resolved_at is not null then new.resolved_at else now() end;
+    else new.resolved_at := coalesce(new.resolved_at, old.resolved_at, now());
+    end if;
+  else
+    new.resolved_at := null;
+  end if;
+  if tg_op = 'UPDATE' then new.firm_id := old.firm_id; end if;
+  return new;
+end $function$;
+
+create or replace function public.activities_before_write()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare p text; n int;
+begin
+  if tg_op = 'INSERT' and new.code is not null then
+    new.code := upper(trim(new.code));
+    perform public.bump_counter(new.firm_id, new.code);
+  elsif tg_op = 'INSERT' or (new.module is distinct from old.module and new.code is not distinct from old.code) then
+    p := (case when new.module = 'FINANCE' then 'FI' else new.module end) || '-IMP';
+    insert into public.code_counters as c (firm_id, prefix, last) values (new.firm_id, p, 1)
+      on conflict (firm_id, prefix) do update set last = c.last + 1 returning last into n;
+    new.code := p || '-' || lpad(n::text, 4, '0');
+  end if;
+  if new.status = 'Completed' then
+    if tg_op = 'INSERT' then new.completed_at := coalesce(new.completed_at, now());
+    elsif old.status <> 'Completed' then
+      new.completed_at := case when new.completed_at is distinct from old.completed_at and new.completed_at is not null then new.completed_at else now() end;
+    else new.completed_at := coalesce(new.completed_at, old.completed_at, now());
+    end if;
+  else
+    new.completed_at := null;
+  end if;
+  if tg_op = 'UPDATE' then new.firm_id := old.firm_id; end if;
+  return new;
+end $$;

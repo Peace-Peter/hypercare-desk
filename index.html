@@ -225,7 +225,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .app .notice{border-radius:14px}
 .app .rtog{display:flex;align-items:center;gap:10px;margin:0;font-weight:700;font-size:14px;min-height:44px;flex:0 0 auto!important}
 .app #r-body td:nth-child(4),.app #i-body td:nth-child(3){min-width:200px}
-.app #r-body td:nth-child(9){min-width:220px}
+.app #r-body td:nth-child(9){min-width:200px;max-width:280px}
 .app .rtog input{width:18px;height:18px;min-height:0;accent-color:var(--navy)}
 /* gentle entrance */
 @media(prefers-reduced-motion:no-preference){.app section:not([hidden]) .card,.app section:not([hidden]) .tcard,.app .banner.hero2{animation:cardin .5s ease both}.app .r3 .card:nth-child(2),.app .r2 .card:nth-child(2){animation-delay:.06s}.app .r3 .card:nth-child(3){animation-delay:.12s}@keyframes cardin{from{opacity:0;translate:0 14px}}}
@@ -461,6 +461,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
   </aside>
   <main class="main">
     <div id="dbnote" class="notice" hidden></div>
+    <div id="localbar" class="notice" hidden style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:light-dark(#dcf4f7,#14343a)"><span id="localbar-t"></span><button class="ghost" id="localbar-x" style="min-height:36px">Back to saved data</button></div>
 
     <!-- dashboard -->
     <section id="v-dash" hidden>
@@ -504,7 +505,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 
     <!-- tickets -->
     <section id="v-tickets" hidden>
-      <div class="mhead"><div><span class="lp-tag p">Tickets</span><h2 id="t-head">Support queue</h2><div class="small mute" id="t-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="t-import">Import emails</button><button class="ghost" id="t-nextid">Get next ID</button><button id="t-new">New ticket</button></div></div>
+      <div class="mhead"><div><span class="lp-tag p">Tickets</span><h2 id="t-head">Support queue</h2><div class="small mute" id="t-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="t-xl">Import Excel</button><button class="ghost" id="t-import" hidden>Import emails</button><button class="ghost" id="t-nextid" hidden>Get next ID</button><button id="t-new">New ticket</button></div></div>
       <div class="bar">
         <input id="q" type="search" placeholder="Search title, ID, T-code" aria-label="Search">
         <select id="f-client" aria-label="Client"></select>
@@ -517,7 +518,7 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 
     <!-- implementation -->
     <section id="v-impl" hidden>
-      <div class="mhead"><div><span class="lp-tag" style="background:#0f9fae">Implementation</span><h2 id="i-head">Implementation activities</h2><div class="small mute" id="i-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button id="i-new">New activity</button></div></div>
+      <div class="mhead"><div><span class="lp-tag" style="background:#0f9fae">Implementation</span><h2 id="i-head">Implementation activities</h2><div class="small mute" id="i-count"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="i-xl">Import Excel</button><button id="i-new">New activity</button></div></div>
       <div class="bar">
         <input id="i-q" type="search" placeholder="Search activity, ID, blocker" aria-label="Search activities">
         <select id="i-proj" aria-label="Project or client"></select>
@@ -597,7 +598,7 @@ const SLA={High:24,Medium:72,Low:120};
 const STATUSES=['New','In progress','Awaiting client','Resolved','Closed'];
 const GROUP={'New':'Not started','In progress':'In progress','Awaiting client':'In progress','Resolved':'Closed','Closed':'Closed'};
 const ROLE={consultant:'Support consultant',director:'Director',client:'Client key user',viewer:'View only'};
-const canEdit=()=>!!me&&['consultant','director'].includes(me.role);
+const canEdit=()=>!!me&&!localOn()&&['consultant','director'].includes(me.role);
 const H=36e5,D=24*H;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -668,7 +669,7 @@ $('chpass').addEventListener('click',()=>{
     m.textContent=error?'Not changed: '+error.message:'Password changed. Use it next time you sign in.';if(!error)$('pw-form').reset()};
 });
 $('signout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();signedOut()});
-function signedOut(){me=null;firms=[];tickets=[];acts=[];if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
+function signedOut(){me=null;firms=[];tickets=[];acts=[];dbTickets=[];dbActs=[];local.tickets=local.acts=null;local.info={};if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
 
 /* shell */
 const VIEWS={dash:['v-dash','Dashboard'],tickets:['v-tickets','Tickets'],impl:['v-impl','Implementation'],sum:['v-sum','Report'],portal:['v-portal','My requests']};
@@ -680,7 +681,7 @@ function route(){
   const al=allowed();view=location.hash.slice(1);if(!al.includes(view))view=al[0];
   for(const k in VIEWS)$(VIEWS[k][0]).hidden=k!==view;
   const f=firm();
-  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];$('t-new').hidden=$('t-import').hidden=$('t-nextid').hidden=$('i-new').hidden=!canEdit();$('chpass').hidden=me.role==='viewer';
+  $('a-firm').textContent=f.name;$('a-name').textContent=me.name;$('a-role').textContent=me.role==='client'?me.client:ROLE[me.role];$('t-new').hidden=$('i-new').hidden=!canEdit();$('t-import').hidden=$('t-nextid').hidden=true;$('t-xl').hidden=$('i-xl').hidden=me.role==='client';$('chpass').hidden=me.role==='viewer';
   $('navs').innerHTML=al.map(k=>`<button class="nav${k===view?' on':''}" data-v="${k}">${svgi(NICO[k])}${VIEWS[k][1]}</button>`).join('');
   const showMods=me.role!=='client';$('modlbl').hidden=!showMods;
   $('mods').innerHTML=showMods?`<button class="mod all${mod?'':' on'}" data-m="">${svgi(MICO.ALL,'var(--or)')}All modules</button>`+modList().map(m=>`<button class="mod${m===mod?' on':''}" data-m="${esc(m)}">${svgi(MICO[m]||MICO.ALL,mcol(m))}${esc(m)}</button>`).join(''):'';
@@ -1084,6 +1085,119 @@ $('r-copy').addEventListener('click',()=>{
   copyText(lines.join('\n'),$('r-copy'));
 });
 
+/* ---- Excel import (tickets + implementation) ---- */
+const local={tickets:null,acts:null,info:{}};let dbTickets=[],dbActs=[];
+const localOn=()=>!!(local.tickets||local.acts);
+function applyLocal(){tickets=local.tickets||dbTickets;acts=local.acts||dbActs;
+  const b=$('localbar');if(!b)return;b.hidden=!localOn();
+  if(localOn())$('localbar-t').textContent='Showing Excel data on this computer only: '+Object.values(local.info).join(' · ')+'. Nothing has been saved, and editing is off.';}
+let XLSXP=null;
+function loadXLSX(){if(window.XLSX)return Promise.resolve();if(XLSXP)return XLSXP;
+  XLSXP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{XLSXP=null;no(new Error('Could not load the Excel reader. Check your internet connection.'))};document.head.appendChild(s)});return XLSXP}
+const KEYS={
+ tickets:{'ticket id':'code','id':'code','date received':'created','received':'created','client':'client','module':'module','request / title':'title','request':'title','title':'title','requested by':'raisedBy','priority':'priority','status':'status','assigned consultant':'assignee','assignee':'assignee','consultant':'assignee','date closed':'done','latest update':'update','remarks':'update','t-code / app':'tcode','t-code':'tcode'},
+ acts:{'activity id':'code','id':'code','project / client':'project','project':'project','client':'project','activity':'title','consultant':'assignee','assignee':'assignee','priority':'priority','status':'status','start date':'created','date completed':'done','blocker':'blocker','latest update':'update','remarks':'update','details':'desc'}};
+const SALIAS={tickets:{'new':'New','open':'New','in progress':'In progress','pending':'In progress','ongoing':'In progress','awaiting client':'Awaiting client','in review':'Awaiting client','on hold':'Awaiting client','resolved':'Resolved','closed':'Closed','done':'Closed','completed':'Closed'},
+ acts:{'not started':'Not started','pending':'Not started','new':'Not started','in progress':'In progress','ongoing':'In progress','blocked':'Blocked','on hold':'Blocked','completed':'Completed','done':'Completed','closed':'Completed'}};
+const PALIAS={high:'High',h:'High',medium:'Medium',m:'Medium',med:'Medium',low:'Low',l:'Low'};
+const modFrom=(v,code)=>{v=String(v||'').trim().toUpperCase();if(v==='FI'||v==='CO')v='FINANCE';if(LEGACY[v])v=LEGACY[v];if(modList().includes(v))return v;
+  const p=(code||'').split('-')[0];return p==='FI'?'FINANCE':modList().includes(p)?p:''};
+function xlDate(v){if(v==null||v==='')return null;if(v instanceof Date)return isNaN(v)?null:new Date(v.getFullYear(),v.getMonth(),v.getDate(),12).getTime();
+  if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)+12*36e5).getTime();return parseDate(String(v))}
+const day=ms=>ms==null?'':new Date(ms).toLocaleDateString('en-CA');
+function readSheets(wb,kind){
+  const out=[],errs=[];const want=kind==='tickets'?'ticket id':'activity id';
+  for(const name of wb.SheetNames){
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null});
+    const hi=rows.slice(0,15).findIndex(r=>r&&r.some(c=>String(c??'').trim().toLowerCase()===want));if(hi<0)continue;
+    const map=rows[hi].map(c=>KEYS[kind][String(c??'').trim().toLowerCase()]||null);
+    rows.slice(hi+1).forEach((r,i)=>{if(!r||r.every(c=>c==null||String(c).trim()===''))return;
+      const o={sheet:name,row:hi+i+2};map.forEach((k,j)=>{if(k&&o[k]==null)o[k]=r[j]});
+      const s=v=>v==null?'':String(v).trim();
+      o.code=s(o.code).toUpperCase();
+      if(!/^[A-Z]+(-IMP)?-\d+$/.test(o.code)){if(o.code||s(o.title))errs.push(`${name} row ${o.row}: missing or unusual ID "${o.code}"`);return}
+      o.title=s(o.title);o.module=modFrom(kind==='acts'&&modList().includes(name.trim().toUpperCase())?name:o.module,o.code);
+      o.status=SALIAS[kind][s(o.status).toLowerCase()]||'';o.priority=PALIAS[s(o.priority).toLowerCase()]||'Medium';
+      o.created=xlDate(o.created);o.done=xlDate(o.done);
+      for(const k of['client','project','assignee','raisedBy','tcode','update','blocker','desc'])o[k]=s(o[k]);
+      const miss=[!o.title&&'title',!o.module&&'module',!o.status&&'status',kind==='tickets'&&!o.client&&'client',kind==='acts'&&!o.project&&'project / client'].filter(Boolean);
+      if(miss.length){errs.push(`${o.code} (${name} row ${o.row}): missing or unknown ${miss.join(', ')}`);return}
+      out.push(o)});
+  }
+  const seen=new Set();const uniq=[];for(const o of out){if(seen.has(o.code)){errs.push(`${o.code} appears more than once; only the first row was used`);continue}seen.add(o.code);uniq.push(o)}
+  return {rows:uniq,errs};
+}
+const FIELDS={tickets:[['title','Title'],['client','Client'],['priority','Priority'],['status','Status'],['assignee','Assigned consultant'],['raisedBy','Requested by'],['tcode','T-code'],['created','Date received'],['done','Date closed']],
+ acts:[['title','Activity'],['project','Project / client'],['priority','Priority'],['status','Status'],['assignee','Consultant'],['blocker','Blocker'],['desc','Details'],['created','Start date'],['done','Date completed']]};
+function diffRows(kind,rows){
+  const base=kind==='tickets'?dbTickets:dbActs,byCode=Object.fromEntries(base.map(x=>[x.code,x]));
+  return rows.map(o=>{const x=byCode[o.code];if(!x)return{o,kind:'new'};
+    const ch=[];for(const [k,l] of FIELDS[kind]){
+      let a=k==='done'?(kind==='tickets'?x.resolved:x.completed):x[k],b=o[k];
+      if(k==='desc'&&kind==='tickets')continue;
+      if(k==='created'||k==='done'){if(b==null&&k==='created')continue;a=day(a);b=day(b);if(k==='done'&&!b)continue}
+      else{a=a==null?'':String(a);b=b==null?'':String(b);if(k==='desc'&&!b)continue}
+      if(a!==b)ch.push([k,l,a,b])}
+    const lastNote=x.notes&&x.notes.length?x.notes[x.notes.length-1].text:'';
+    const note=o.update&&o.update!==lastNote?o.update:'';
+    if(o.module!==x.module)ch.push(['module','Module (not changed: ID stays)',x.module,o.module]);
+    return{o,x,kind:ch.length||note?'upd':'same',ch,note}});
+}
+function openExcelImport(kind){
+  const what=kind==='tickets'?'Support Tickets':'Implementation Activities';
+  openSheet(sheetHead('Import '+what)+`
+  <p class="mute small" style="margin-top:0">Choose the <b>${what}</b> Excel file. Rows are matched by their ID: new IDs are added and changed rows are updated. Nothing is saved until you choose below.</p>
+  <label for="xl-file">Excel file</label><input id="xl-file" type="file" accept=".xlsx,.xlsm,.xls">
+  <p class="small" id="dr-msg"></p><div id="xl-out"></div>`,true);
+  $('xl-file').onchange=async()=>{const f=$('xl-file').files[0];if(!f)return;const m=$('dr-msg');m.textContent='Reading '+f.name+'…';$('xl-out').innerHTML='';
+    try{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+      const {rows,errs}=readSheets(wb,kind);
+      if(!rows.length){m.textContent=`No ${kind==='tickets'?'tickets':'activities'} found. Is this the ${what} file? It needs a "${kind==='tickets'?'Ticket ID':'Activity ID'}" column.`;return}
+      showXlPreview(kind,f.name,rows,errs)}catch(e){m.textContent='Could not read the file: '+e.message}};
+}
+function showXlPreview(kind,fname,rows,errs){
+  const plan=diffRows(kind,rows),n=k=>plan.filter(p=>p.kind===k).length;
+  $('dr-msg').textContent=`${fname}: ${rows.length} rows read · ${n('new')} new · ${n('upd')} changed · ${n('same')} unchanged${errs.length?' · '+errs.length+' skipped':''}`;
+  const changed=plan.filter(p=>p.kind!=='same');
+  $('xl-out').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px">${canEditDb()?`<button id="xl-save">Save to the app</button>`:''}<button class="ghost" id="xl-local">Show on this computer only</button></div>
+   ${errs.length?`<div class="notice" style="background:light-dark(#fdf0dc,#3a2a14)"><b>Skipped rows</b><br>${errs.slice(0,30).map(esc).join('<br>')}${errs.length>30?'<br>…and '+(errs.length-30)+' more':''}</div>`:''}
+   ${changed.length?`<div style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Result</th><th>What changes</th></tr></thead><tbody>${changed.slice(0,300).map(p=>`<tr><td class="code">${esc(p.o.code)}</td><td><span class="chip ${p.kind==='new'?'c-ok':'c-soon'}">${p.kind==='new'?'New':'Changed'}</span></td><td class="small">${p.kind==='new'?esc(p.o.title)+' · '+esc(p.o.status):[...p.ch.map(([k,l,a,b])=>`<b>${esc(l)}:</b> ${esc(a||'—')} → ${esc(b||'—')}`),p.note?`<b>New update:</b> ${esc(p.note.length>120?p.note.slice(0,117)+'…':p.note)}`:''].filter(Boolean).join('<br>')}</td></tr>`).join('')}</tbody></table></div>${changed.length>300?`<p class="small mute">Showing the first 300 of ${changed.length}.</p>`:''}`:'<p class="mute">Everything already matches the app.</p>'}`;
+  if($('xl-save'))$('xl-save').onclick=()=>saveXl(kind,plan);
+  $('xl-local').onclick=()=>{showLocal(kind,plan,fname);closeDrawer()};
+}
+const canEditDb=()=>!!me&&['consultant','director'].includes(me.role);
+const iso=(ms,h)=>ms==null?null:new Date(new Date(ms).toLocaleDateString('en-CA')+'T'+h+':00:00').toISOString();
+async function saveXl(kind,plan){
+  const b=$('xl-save');b.disabled=true;$('xl-local').disabled=true;const m=$('dr-msg');m.textContent='Saving…';
+  const T=kind==='tickets'?'tickets':'activities',NT=kind==='tickets'?'ticket_notes':'activity_notes',FK=kind==='tickets'?'ticket_id':'activity_id';
+  const row=o=>kind==='tickets'?{title:o.title.slice(0,300),client:o.client,priority:o.priority,status:o.status,assignee:o.assignee||null,raised_by:o.raisedBy||null,tcode:o.tcode||null,...(o.created!=null?{created_at:iso(o.created,'09')}:{}),resolved_at:iso(o.done,'17')}
+    :{title:o.title,project:o.project,priority:o.priority,status:o.status,assignee:o.assignee||null,blocker:o.blocker||null,...(o.desc?{description:o.desc}:{}),...(o.created!=null?{created_at:iso(o.created,'09')}:{}),completed_at:iso(o.done,'17')};
+  let made=0,upd=0,notes=0;const errs=[];
+  const news=plan.filter(p=>p.kind==='new');
+  for(let i=0;i<news.length;i+=200){
+    const chunk=news.slice(i,i+200).map(p=>({firm_id:me.firmId,code:p.o.code,module:p.o.module,...row(p.o)}));
+    const {error}=await sb.from(T).insert(chunk);if(error)errs.push(error.message);else made+=chunk.length;m.textContent=`Saving… ${made} added`}
+  const ups=plan.filter(p=>p.kind==='upd'&&p.ch.some(c=>c[0]!=='module'));
+  for(let i=0;i<ups.length;i+=8){await Promise.all(ups.slice(i,i+8).map(async p=>{const {error}=await sb.from(T).update(row(p.o)).eq('id',p.x.id);if(error)errs.push(p.o.code+': '+error.message);else upd++}));m.textContent=`Saving… ${made} added, ${upd} updated`}
+  const {data:ids}=await sb.from(T).select('id,code');const idOf=Object.fromEntries((ids||[]).map(r=>[r.code,r.id]));
+  const nrows=plan.filter(p=>(p.kind==='new'&&p.o.update)||(p.kind==='upd'&&p.note)).map(p=>({[FK]:idOf[p.o.code],firm_id:me.firmId,author:'Excel import ('+me.name+')',author_email:me.email,body:p.kind==='new'?p.o.update:p.note})).filter(r=>r[FK]);
+  for(let i=0;i<nrows.length;i+=200){const {error}=await sb.from(NT).insert(nrows.slice(i,i+200));if(error)errs.push('Updates: '+error.message);else notes+=nrows.slice(i,i+200).length}
+  m.textContent=`Saved: ${made} new, ${upd} updated, ${notes} updates recorded.`+(errs.length?' Problems: '+errs.slice(0,5).join('; '):'');
+  $('xl-out').innerHTML='';delete local[kind];local[kind]=null;delete local.info[kind];refresh();
+}
+function showLocal(kind,plan,fname){
+  const base=kind==='tickets'?dbTickets:dbActs,byCode=Object.fromEntries(base.map(x=>[x.code,x]));
+  const list=plan.map(({o})=>{const x=byCode[o.code]||{},notes=[...(x.notes||[])];
+    if(o.update&&(!notes.length||notes[notes.length-1].text!==o.update))notes.push({t:Date.now(),by:'Excel file',text:o.update});
+    const common={id:x.id||'xl-'+o.code,firmId:me.firmId,code:o.code,title:o.title,module:o.module,priority:o.priority,status:o.status,assignee:o.assignee,created:o.created??x.created??Date.now(),notes};
+    return kind==='tickets'?{...common,desc:x.desc,client:o.client,tcode:o.tcode,raisedBy:o.raisedBy,resolved:o.done??(GROUP[o.status]==='Closed'?(x.resolved||o.created):null)}
+      :{...common,desc:o.desc||x.desc,project:o.project,blocker:o.blocker,completed:o.done??null}});
+  local[kind]=list;local.info[kind]=(kind==='tickets'?'Tickets':'Implementation')+' from '+fname;applyLocal();route();
+}
+$('localbar-x').addEventListener('click',()=>{local.tickets=local.acts=null;local.info={};applyLocal();route()});
+$('t-xl').addEventListener('click',()=>openExcelImport('tickets'));
+$('i-xl').addEventListener('click',()=>openExcelImport('acts'));
+
 /* portal */
 $('p-form').addEventListener('submit',async e=>{e.preventDefault();
   const r=await create({title:$('p-title').value.trim(),client:me.client,module:$('p-module').value,priority:$('p-pri').value,desc:$('p-desc').value.trim(),status:'New',assignee:'',tcode:'',raisedBy:me.name});
@@ -1140,10 +1254,10 @@ async function loadAll(){
   if(!f.data){note('Your workspace could not be found. Ask your admin to check your access.');return}
   firms=[{id:f.data.id,name:f.data.name,clients:f.data.clients||[],domains:f.data.domains||{}}];Object.assign(SLA,f.data.sla||{});
   const notes={};for(const r of n.data)(notes[r.ticket_id]=notes[r.ticket_id]||[]).push({t:ms(r.created_at),by:r.author,text:r.body});
-  tickets=t.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,client:r.client,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,tcode:r.tcode,raisedBy:r.raised_by,created:ms(r.created_at),resolved:ms(r.resolved_at),notes:notes[r.id]||[]}));
+  dbTickets=t.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,client:r.client,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,tcode:r.tcode,raisedBy:r.raised_by,created:ms(r.created_at),resolved:ms(r.resolved_at),notes:notes[r.id]||[]}));
   const anotes={};for(const r of an.data)(anotes[r.activity_id]=anotes[r.activity_id]||[]).push({t:ms(r.created_at),by:r.author,text:r.body});
-  acts=ac.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,project:r.project,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,blocker:r.blocker,created:ms(r.created_at),completed:ms(r.completed_at),notes:anotes[r.id]||[]}));
-  note('');route();
+  dbActs=ac.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,project:r.project,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,blocker:r.blocker,created:ms(r.created_at),completed:ms(r.completed_at),notes:anotes[r.id]||[]}));
+  applyLocal();note('');route();
 }
 function refresh(){clearTimeout(rt);rt=setTimeout(loadAll,300)}
 async function signedIn(session){
