@@ -398,3 +398,36 @@ begin
   if tg_op = 'UPDATE' then new.firm_id := old.firm_id; end if;
   return new;
 end $$;
+
+-- ---------------------------------------------------------------
+-- Attendance tracker (director only)
+-- ---------------------------------------------------------------
+create table if not exists public.consultants (
+  id uuid primary key default gen_random_uuid(),
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  name text not null,
+  module text,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.attendance (
+  firm_id uuid not null references public.firms(id) on delete cascade,
+  consultant_id uuid not null references public.consultants(id) on delete cascade,
+  meeting_date date not null,
+  status text not null check (status in ('present','excused','absent')),
+  reason text,
+  report_updated boolean,
+  marked_by text default lower(auth.jwt()->>'email'),
+  updated_at timestamptz not null default now(),
+  primary key (consultant_id, meeting_date)
+);
+alter table public.consultants enable row level security;
+alter table public.attendance enable row level security;
+create policy "Director manages consultants" on public.consultants for all to authenticated
+  using (firm_id = public.my_firm() and public.my_role() = 'director')
+  with check (firm_id = public.my_firm() and public.my_role() = 'director');
+create policy "Director manages attendance" on public.attendance for all to authenticated
+  using (firm_id = public.my_firm() and public.my_role() = 'director')
+  with check (firm_id = public.my_firm() and public.my_role() = 'director'
+    and consultant_id in (select id from public.consultants));
+grant select, insert, update, delete on public.consultants, public.attendance to authenticated;

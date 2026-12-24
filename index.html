@@ -223,6 +223,15 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .drawer .note::before{content:"";position:absolute;left:9px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--or)}
 .app .out,.app #s-out{border-radius:18px;border:0;box-shadow:var(--sh);background:var(--panel)}
 .app .notice{border-radius:14px}
+.chip.att-ex{background:light-dark(#fde6d4,#3d2614);color:light-dark(#b4530f,#f5a66b)}
+.att-btns{display:flex;gap:6px;flex-wrap:wrap}
+.app button.att-b{min-height:34px;padding:0 14px;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);box-shadow:none}
+.app button.att-b.present.on{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.app button.att-b.excused.on{background:#f3843a;border-color:#f3843a;color:#fff}
+.app button.att-b.absent.on{background:#e5484d;border-color:#e5484d;color:#fff}
+.app .att-reason{min-height:38px;font-size:14px}
+.att-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle}
+.att-dot.present{background:#1f9d55}.att-dot.excused{background:#f3843a}.att-dot.absent{background:#e5484d}.att-dot.none{border:2px dashed var(--rule)}
 .app .rtog{display:flex;align-items:center;gap:10px;margin:0;font-weight:700;font-size:14px;min-height:44px;flex:0 0 auto!important}
 .app #r-body td:nth-child(4),.app #i-body td:nth-child(3){min-width:200px}
 .app #r-body td:nth-child(9){min-width:200px;max-width:280px}
@@ -539,6 +548,11 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
       </div>
       <div class="tcard"><table class="stack"><thead><tr><th>Type</th><th>ID</th><th>Module</th><th>Title</th><th>Client / project</th><th>Status</th><th>Assignee</th><th class="num">Age</th><th>Latest update / blocker</th></tr></thead><tbody id="r-body"></tbody></table></div>
       <div class="empty" id="r-empty" hidden>Nothing to report for this filter.</div>
+      <div id="r-attwrap" hidden style="margin-top:34px">
+        <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap"><div><span class="klab" style="background:#e5484d">Attendance</span><h3 style="font-size:20px;margin-top:10px" id="r-atthead">Attendance this week</h3></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="r-week" class="small" style="margin:0">Week of</label><input type="date" id="r-week" style="width:auto"><button class="ghost" id="r-attcopy">Copy attendance</button></div></div>
+        <div class="tcard" style="margin-top:12px"><table id="r-att"></table></div>
+      </div>
       <div style="max-width:860px;margin-top:34px">
       <h3 style="font-size:20px">Written summary</h3>
       <p class="mute" style="margin:6px 0 0">Drafts a text update from the same data. Edit it, then copy it into your email or deck.</p>
@@ -549,6 +563,25 @@ select.stsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
       <p class="small mute" id="s-state"></p>
       <textarea id="s-out" class="out" style="min-height:380px" placeholder="Your draft will appear here." aria-label="Draft update"></textarea>
       </div>
+    </section>
+
+    <!-- attendance (director only) -->
+    <section id="v-att" hidden>
+      <div class="mhead"><div><span class="lp-tag" style="background:#e5484d">Attendance</span><h2>Meeting attendance</h2><div class="small mute">Only you can see this page.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="a-manage">Manage consultants</button></div></div>
+      <div class="card" style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="ghost" id="a-prev" aria-label="Previous meeting" style="min-height:40px;padding:0 14px">←</button>
+          <input type="date" id="a-date" aria-label="Meeting date" style="width:auto;min-width:170px">
+          <button class="ghost" id="a-next" aria-label="Next meeting" style="min-height:40px;padding:0 14px">→</button>
+          <b id="a-label" style="font-size:18px;margin-left:6px"></b>
+        </div>
+        <div id="a-sum" class="small" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"></div>
+      </div>
+      <div class="tcard"><table class="stack"><thead><tr><th>Consultant</th><th>Module</th><th>Attendance</th><th>Reason / note</th><th>Report updated</th></tr></thead><tbody id="a-body"></tbody></table></div>
+      <div class="empty" id="a-empty" hidden>No consultants yet. Click <b>Manage consultants</b> to add the team.</div>
+      <p class="small mute" style="margin-top:10px"><span class="chip c-ok">Present</span> joined the call · <span class="chip att-ex">Excused</span> absent with an approved reason (e.g. sick leave) · <span class="chip c-breach">No notice</span> absent without notice. Click a selected button again to clear it.</p>
+      <h3 style="margin:30px 0 12px;font-size:20px">Recent meetings</h3>
+      <div class="tcard"><table id="a-hist"></table></div>
     </section>
 
     <!-- client portal -->
@@ -590,7 +623,7 @@ DATA:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-
 OCM:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16.5 4.2a3.5 3.5 0 0 1 0 6.6M21.5 20c0-2.8-1.6-4.9-4-5.7"/>'};
 const NICO={dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
 tickets:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M15 6v12" stroke-dasharray="2 2.5"/>',
-impl:'<path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".55"/>',sum:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',portal:'<path d="M4 4h16v12H8l-4 4z"/>'};
+att:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/>',impl:'<path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".55"/>',sum:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>',portal:'<path d="M4 4h16v12H8l-4 4z"/>'};
 const svgi=(p,c)=>`<svg class="mi" viewBox="0 0 24 24" aria-hidden="true"${c?` style="--dot:${c}"`:''}>${p}</svg>`;
 const LEGACY={FI:'FINANCE',CO:'FINANCE',Fiori:'DEV',PP:'SFC',Basis:'BASIS',PM:'EAM',HCM:'OCM'};
 const PRIS=['High','Medium','Low'],PLEG={P1:'High',P2:'High',P3:'Medium',P4:'Low'};
@@ -669,11 +702,11 @@ $('chpass').addEventListener('click',()=>{
     m.textContent=error?'Not changed: '+error.message:'Password changed. Use it next time you sign in.';if(!error)$('pw-form').reset()};
 });
 $('signout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut();signedOut()});
-function signedOut(){me=null;firms=[];tickets=[];acts=[];dbTickets=[];dbActs=[];local.tickets=local.acts=null;local.info={};if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
+function signedOut(){cons=[];att=[];me=null;firms=[];tickets=[];acts=[];dbTickets=[];dbActs=[];local.tickets=local.acts=null;local.info={};if(chan){sb.removeChannel(chan);chan=null}location.hash='';$('s-verify').hidden=true;$('signin').hidden=false;route()}
 
 /* shell */
-const VIEWS={dash:['v-dash','Dashboard'],tickets:['v-tickets','Tickets'],impl:['v-impl','Implementation'],sum:['v-sum','Report'],portal:['v-portal','My requests']};
-const allowed=()=>me.role==='client'?['portal']:['dash','tickets','impl','sum'];
+const VIEWS={att:['v-att','Attendance'],dash:['v-dash','Dashboard'],tickets:['v-tickets','Tickets'],impl:['v-impl','Implementation'],sum:['v-sum','Report'],portal:['v-portal','My requests']};
+const allowed=()=>me.role==='client'?['portal']:me.role==='director'?['dash','tickets','impl','sum','att']:['dash','tickets','impl','sum'];
 let view='dash';
 function route(){
   const ok=me&&firm();$('entry').hidden=!!ok;$('app').hidden=!ok;
@@ -695,7 +728,7 @@ function render(){
   if(!me||!firm())return;
   const f=firm();
   opts($('f-client'),f.clients,'All clients');opts($('p-module'),modList());
-  renderDash();renderTickets();renderImpl();renderReport();renderPortal();
+  renderDash();renderTickets();renderImpl();renderReport();renderAtt();renderAttReport();renderPortal();
   if(openId)openTicket(openId);else if(openAid&&$('drawer').classList.contains('open'))openAct(openAid);
 }
 
@@ -1198,6 +1231,82 @@ $('localbar-x').addEventListener('click',()=>{local.tickets=local.acts=null;loca
 $('t-xl').addEventListener('click',()=>openExcelImport('tickets'));
 $('i-xl').addEventListener('click',()=>openExcelImport('acts'));
 
+/* ---- attendance (director only) ---- */
+let cons=[],att=[];
+const isDir=()=>!!me&&me.role==='director';
+const dstr=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const dparse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const isMeet=d=>[1,4].includes(d.getDay());
+function lastMeeting(d=new Date()){d=new Date(d.getFullYear(),d.getMonth(),d.getDate());while(!isMeet(d))d.setDate(d.getDate()-1);return d}
+function stepMeeting(s,dir){const d=dparse(s);do d.setDate(d.getDate()+dir);while(!isMeet(d));return dstr(d)}
+const prettyDate=s=>dparse(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric'});
+const ATT={present:['Present','c-ok'],excused:['Excused','att-ex'],absent:['No notice','c-breach']};
+const attOf=(cid,ds)=>att.find(a=>a.consultant_id===cid&&a.meeting_date===ds);
+const activeCons=()=>cons.filter(c=>c.active).sort((a,b)=>(a.module||'').localeCompare(b.module||'')||a.name.localeCompare(b.name));
+$('a-date').value=dstr(lastMeeting());
+$('a-date').addEventListener('change',()=>{if(!$('a-date').value)$('a-date').value=dstr(lastMeeting());renderAtt()});
+$('a-prev').addEventListener('click',()=>{$('a-date').value=stepMeeting($('a-date').value,-1);renderAtt()});
+$('a-next').addEventListener('click',()=>{$('a-date').value=stepMeeting($('a-date').value,1);renderAtt()});
+function renderAtt(){
+  if(!isDir())return;
+  const ds=$('a-date').value,list=activeCons();
+  $('a-label').textContent=prettyDate(ds)+(isMeet(dparse(ds))?'':' (not a Monday or Thursday)');
+  $('a-empty').hidden=!!list.length;
+  $('a-body').innerHTML=list.map(c=>{const a=attOf(c.id,ds);return `<tr><td><b>${esc(c.name)}</b></td><td>${c.module?mtag(c.module):'<span class="mute small">—</span>'}</td>
+    <td><div class="att-btns">${Object.entries(ATT).map(([k,[l,cl]])=>`<button class="att-b ${k}${a&&a.status===k?' on':''}" data-att="${k}" data-cid="${esc(c.id)}" aria-pressed="${a&&a.status===k?'true':'false'}">${l}</button>`).join('')}</div></td>
+    <td><input class="att-reason" data-reason="${esc(c.id)}" value="${esc(a?.reason||'')}" placeholder="${a&&a.status!=='present'?'Reason, e.g. sick leave (approved)':'Optional note'}" ${a?'':'disabled'} aria-label="Reason for ${esc(c.name)}"></td>
+    <td><label class="rtog" style="font-weight:400"><input type="checkbox" data-rep="${esc(c.id)}" ${a?.report_updated?'checked':''} ${a?'':'disabled'}> Yes</label></td></tr>`}).join('');
+  const n=k=>list.filter(c=>attOf(c.id,ds)?.status===k).length,un=list.filter(c=>!attOf(c.id,ds)).length;
+  $('a-sum').innerHTML=`<span class="chip c-ok">${n('present')} present</span><span class="chip att-ex">${n('excused')} excused</span><span class="chip c-breach">${n('absent')} no notice</span>${un?`<span class="chip c-met">${un} not marked</span>`:''}<span class="chip c-met">${(k=>k+' report'+(k===1?'':'s')+' updated')(list.filter(c=>attOf(c.id,ds)?.report_updated).length)}</span>`;
+  // history: last 8 meetings up to the selected date
+  const dates=[];let d=ds;if(!isMeet(dparse(d)))d=dstr(lastMeeting(dparse(d)));for(let i=0;i<8;i++){dates.unshift(d);d=stepMeeting(d,-1)}
+  const dot=a=>a?`<span class="att-dot ${a.status}" title="${esc(ATT[a.status][0]+(a.reason?': '+a.reason:''))}"></span>`:'<span class="att-dot none" title="Not marked"></span>';
+  $('a-hist').innerHTML=list.length?`<thead><tr><th>Consultant</th>${dates.map(x=>`<th class="num" title="${esc(prettyDate(x))}">${dparse(x).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</th>`).join('')}<th class="num">Attended</th></tr></thead><tbody>${list.map(c=>{const rs=dates.map(x=>attOf(c.id,x)),m=rs.filter(Boolean),p=m.filter(a=>a.status==='present').length;
+    return `<tr><td><b>${esc(c.name)}</b></td>${rs.map(a=>`<td class="num">${dot(a)}</td>`).join('')}<td class="num"><b>${m.length?Math.round(100*p/m.length)+'%':'—'}</b> <span class="small mute">${p}/${m.length}</span></td></tr>`}).join('')}</tbody>`:'';
+}
+async function upsertAtt(cid,ds,ch){
+  const cur=attOf(cid,ds)||{};const rec={firm_id:me.firmId,consultant_id:cid,meeting_date:ds,status:ch.status??cur.status,reason:ch.reason!==undefined?ch.reason:(cur.reason??null),report_updated:ch.report_updated!==undefined?ch.report_updated:(cur.report_updated??null),updated_at:new Date().toISOString()};
+  const i=att.findIndex(a=>a.consultant_id===cid&&a.meeting_date===ds);if(i>=0)att[i]={...att[i],...rec};else att.push(rec);renderAtt();renderAttReport();
+  const {error}=await sb.from('attendance').upsert(rec,{onConflict:'consultant_id,meeting_date'});if(error){note('Attendance not saved: '+error.message);refresh()}
+}
+$('a-body').addEventListener('click',async e=>{const b=e.target.closest('[data-att]');if(!b)return;const cid=b.dataset.cid,ds=$('a-date').value,cur=attOf(cid,ds);
+  if(cur&&cur.status===b.dataset.att){att=att.filter(a=>!(a.consultant_id===cid&&a.meeting_date===ds));renderAtt();renderAttReport();
+    const {error}=await sb.from('attendance').delete().eq('consultant_id',cid).eq('meeting_date',ds);if(error){note('Not cleared: '+error.message);refresh()}return}
+  upsertAtt(cid,ds,{status:b.dataset.att})});
+$('a-body').addEventListener('change',e=>{const ds=$('a-date').value;const r=e.target.closest('[data-reason]');if(r)return upsertAtt(r.dataset.reason,ds,{reason:r.value.trim()||null});
+  const c=e.target.closest('[data-rep]');if(c)upsertAtt(c.dataset.rep,ds,{report_updated:c.checked})});
+$('a-manage').addEventListener('click',()=>{openSheet(sheetHead('Manage consultants')+`
+  <p class="mute small" style="margin-top:0">These names appear on the attendance list. Removing someone keeps their past attendance.</p>
+  <form id="c-form" class="g2" style="align-items:end"><div><label for="c-name">Name</label><input id="c-name" required placeholder="e.g. Marcel"></div>
+  <div><label for="c-mod">Module (optional)</label><select id="c-mod"><option value="">—</option>${modList().map(m=>`<option>${esc(m)}</option>`).join('')}</select></div>
+  <div><button style="width:100%">Add consultant</button></div></form><p class="small" id="dr-msg"></p><div id="c-list"></div>`);
+  const draw=()=>{const l=[...cons].sort((a,b)=>(b.active-a.active)||a.name.localeCompare(b.name));
+    $('c-list').innerHTML=l.length?`<table><tbody>${l.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.active?'':' <span class="small mute">(removed)</span>'}</td><td>${c.module?mtag(c.module):''}</td><td class="num"><button class="ghost" data-tog="${esc(c.id)}" style="min-height:32px;padding:0 12px">${c.active?'Remove':'Restore'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">No consultants yet.</p>'};
+  draw();
+  $('c-form').onsubmit=async e=>{e.preventDefault();const name=$('c-name').value.trim();if(!name)return;
+    const {data,error}=await sb.from('consultants').insert({firm_id:me.firmId,name,module:$('c-mod').value||null}).select().single();
+    if(error){$('dr-msg').textContent='Not added: '+error.message;return}cons.push(data);$('c-name').value='';$('c-name').focus();draw();renderAtt();renderAttReport()};
+  $('c-list').onclick=async e=>{const b=e.target.closest('[data-tog]');if(!b)return;const c=cons.find(x=>x.id===b.dataset.tog);
+    const {error}=await sb.from('consultants').update({active:!c.active}).eq('id',c.id);if(error){$('dr-msg').textContent=error.message;return}c.active=!c.active;draw();renderAtt();renderAttReport()};
+});
+/* weekly attendance on the Report page */
+function weekDays(s){const d=dparse(s);const mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));const thu=new Date(mon);thu.setDate(mon.getDate()+3);return[dstr(mon),dstr(thu)]}
+$('r-week').value=dstr(new Date());
+$('r-week').addEventListener('change',()=>{if(!$('r-week').value)$('r-week').value=dstr(new Date());renderAttReport()});
+function attRows(){const [mo,th]=weekDays($('r-week').value);return{mo,th,rows:activeCons().map(c=>({c,m:attOf(c.id,mo),t:attOf(c.id,th)}))}}
+const attTxt=a=>a?ATT[a.status][0]+(a.reason?' ('+a.reason+')':'')+(a.report_updated?', report updated':a.report_updated===false?', report not updated':''):'Not marked';
+function renderAttReport(){
+  const w=$('r-attwrap');w.hidden=!isDir()||!cons.length;if(w.hidden)return;
+  const {mo,th,rows}=attRows(),lab=s=>dparse(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  $('r-atthead').textContent='Attendance · week of '+dparse(mo).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const cell=a=>a?`<span class="chip ${ATT[a.status][1]}">${ATT[a.status][0]}</span>${a.reason?`<div class="small mute" style="margin-top:4px">${esc(a.reason)}</div>`:''}${a.report_updated?'<div class="small" style="margin-top:4px">✓ report updated</div>':a.report_updated===false?'<div class="small" style="margin-top:4px;color:var(--red)">✗ report not updated</div>':''}`:'<span class="mute small">Not marked</span>';
+  $('r-att').innerHTML=`<thead><tr><th>Consultant</th><th>Module</th><th>${esc(lab(mo))}</th><th>${esc(lab(th))}</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.c.name)}</b></td><td>${r.c.module?mtag(r.c.module):''}</td><td>${cell(r.m)}</td><td>${cell(r.t)}</td></tr>`).join('')}</tbody>`;
+}
+$('r-attcopy').addEventListener('click',()=>{const {mo,th,rows}=attRows();
+  const lines=[['Consultant','Module','Monday '+mo,'Thursday '+th],...rows.map(r=>[r.c.name,r.c.module||'',attTxt(r.m),attTxt(r.t)])].map(l=>l.join('\t'));copyText(lines.join('\n'),$('r-attcopy'))});
+function attSummaryLines(){if(!isDir()||!cons.length)return[];const {mo,th,rows}=attRows();
+  return['Attendance (week of '+mo+')',...rows.map(r=>`- ${r.c.name}: Monday ${attTxt(r.m)}; Thursday ${attTxt(r.t)}`),''];}
+
 /* portal */
 $('p-form').addEventListener('submit',async e=>{e.preventDefault();
   const r=await create({title:$('p-title').value.trim(),client:me.client,module:$('p-module').value,priority:$('p-pri').value,desc:$('p-desc').value.trim(),status:'New',assignee:'',tcode:'',raisedBy:me.name});
@@ -1218,6 +1327,7 @@ function fallbackSummary(days){
   const cl={};s.open.forEach(t=>cl[t.client]=(cl[t.client]||0)+1);
   const ia=ascope().filter(aOpen);
   L.push('Implementation',...(ia.length?ia.map(a=>`- ${a.code} ${a.project} (${a.module}): ${a.title}. ${a.status}${a.blocker?'. Blocker: '+a.blocker:''}. Owner: ${a.assignee||'unassigned'}`):['- No ongoing activities']),'');
+  L.push(...attSummaryLines());
   L.push('Open by client',...Object.entries(cl).map(([c,n])=>`- ${c}: ${n}`),'','Next actions','- Clear breached tickets first, starting with High priority.','- Chase clients on tickets awaiting their input.');
   return L.join('\n');
 }
@@ -1242,14 +1352,16 @@ const ms=v=>v?Date.parse(v):null;
 async function loadAll(){
   if(!sb||!me||loading)return;loading=true;
   const isStaff=me.role!=='client';
-  const [f,t,n,ac,an]=await Promise.all([
+  const [f,t,n,ac,an,co,at]=await Promise.all([
     sb.from('firms').select('id,name,clients,sla,domains').eq('id',me.firmId).maybeSingle(),
     sb.from('tickets').select('*').order('created_at').limit(5000),
     sb.from('ticket_notes').select('ticket_id,author,body,created_at').order('created_at').limit(20000),
     isStaff?sb.from('activities').select('*').order('created_at').limit(5000):{data:[]},
-    isStaff?sb.from('activity_notes').select('activity_id,author,body,created_at').order('created_at').limit(20000):{data:[]}]);
+    isStaff?sb.from('activity_notes').select('activity_id,author,body,created_at').order('created_at').limit(20000):{data:[]},
+    me.role==='director'?sb.from('consultants').select('*').order('name'):{data:[]},
+    me.role==='director'?sb.from('attendance').select('*').limit(20000):{data:[]}]);
   loading=false;
-  const err=f.error||t.error||n.error||ac.error||an.error;
+  const err=f.error||t.error||n.error||ac.error||an.error||co.error||at.error;
   if(err){note('Could not load data: '+err.message);return}
   if(!f.data){note('Your workspace could not be found. Ask your admin to check your access.');return}
   firms=[{id:f.data.id,name:f.data.name,clients:f.data.clients||[],domains:f.data.domains||{}}];Object.assign(SLA,f.data.sla||{});
@@ -1257,6 +1369,7 @@ async function loadAll(){
   dbTickets=t.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,client:r.client,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,tcode:r.tcode,raisedBy:r.raised_by,created:ms(r.created_at),resolved:ms(r.resolved_at),notes:notes[r.id]||[]}));
   const anotes={};for(const r of an.data)(anotes[r.activity_id]=anotes[r.activity_id]||[]).push({t:ms(r.created_at),by:r.author,text:r.body});
   dbActs=ac.data.map(r=>({id:r.id,firmId:r.firm_id,code:r.code,title:r.title,desc:r.description,project:r.project,module:r.module,priority:r.priority,status:r.status,assignee:r.assignee,blocker:r.blocker,created:ms(r.created_at),completed:ms(r.completed_at),notes:anotes[r.id]||[]}));
+  cons=co.data||[];att=at.data||[];
   applyLocal();note('');route();
 }
 function refresh(){clearTimeout(rt);rt=setTimeout(loadAll,300)}
